@@ -312,7 +312,7 @@ for (const x of document.querySelectorAll('[data-s]')) {
 }
 const tipo = () => { $('pRete').hidden = $('pTipo').value !== 'rete'; $('pCups').hidden = $('pTipo').value !== 'cups' };
 $('pTipo').onchange = tipo;
-let stampante = null, locale = false;
+let stampante = null, locale = false, daRiavviare = false;
 azione('pSalva', async () => { stampante = await api('PUT', '/api/stampante', $('pTipo').value === 'rete' ? { tipo: 'rete', host: $('pHost').value.trim(), porta: +$('pPorta').value } : { tipo: 'cups', coda: $('pCoda').value }); esito(t('collOk')) });
 
 addEventListener('beforeunload', e => { if (vista === 'editor' && modificato()) e.preventDefault() });
@@ -320,7 +320,7 @@ addEventListener('resize', () => { finisci(); ridisegna() });
 
 traduci();
 try {
-  const r = await api('GET', '/api/stato'), p = stampante = r.stampante; locale = r.locale;
+  const r = await api('GET', '/api/stato'), p = stampante = r.stampante; locale = r.locale; daRiavviare = r.aggiornato !== true;
   $('pCoda').append(...r.code.map(c => el('option', { value: c, textContent: c })));
   $('pTipo').lastElementChild.disabled = !r.code.length;
   if (p) { $('pTipo').value = p.tipo; if (p.tipo === 'rete') { $('pHost').value = p.host; $('pPorta').value = p.porta } else $('pCoda').value = p.coda }
@@ -328,3 +328,4 @@ try {
 } catch (e) { esito(e.message, true) }
 const richiesto = location.hash.slice(1);
 try { if (!/^[a-f0-9-]{36}$/.test(richiesto)) throw 0; await apriSalvato(richiesto) } catch { history.replaceState(null, '', location.pathname); await mostraHome() }
+if (daRiavviare) esito(t('riavvia'), true);

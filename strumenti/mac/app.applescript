@@ -15,7 +15,7 @@ end reopen
 
 on apri()
 	try
-		set esito to do shell script "/bin/zsh " & quoted form of (POSIX path of (path to resource "avvia.sh")) & " " & quoted form of cartella & " " & quoted form of nodo & " " & porta
+		set esito to do shell script "/bin/zsh " & quoted form of (POSIX path of (path to resource "avvia.sh")) & " " & quoted form of cartella & " " & quoted form of nodo & " " & porta & " " & quoted form of pid
 		if esito is not "attivo" then set pid to esito
 		open location "http://localhost:" & porta
 	on error messaggio

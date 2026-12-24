@@ -1,6 +1,6 @@
 {
   "name": "zebra-label-editor",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Browser-based label editor for Zebra (ZPL) printers, no driver needed",
   "type": "module",
   "license": "MIT",

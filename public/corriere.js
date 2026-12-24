@@ -81,6 +81,7 @@ const versoLettura = p => ({ ...p, x: [p.x, p.y, -p.x, -p.y][p.dir], y: [p.y, -p
 
 // OCR nel browser: il file non esce dal computer.
 let ocr;
+const entro = (ms, p) => { let s; return Promise.race([p, new Promise((_, no) => { s = setTimeout(() => no(new Error('timeout')), ms) })]).finally(() => clearTimeout(s)) };
 function avviaOcr() {
   return ocr ??= (async () => {
     const { default: T } = await import('./vendor/ocr/tesseract.esm.min.js'), base = new URL('./vendor/ocr/', import.meta.url).href;
@@ -88,9 +89,9 @@ function avviaOcr() {
   })().catch(e => { ocr = null; throw e });
 }
 async function leggi(c, modo, minimo = 30) {
-  const o = await avviaOcr(), out = [];
+  const o = await entro(12000, avviaOcr()), out = [];
   await o.setParameters({ tessedit_pageseg_mode: modo });
-  const { data } = await o.recognize(c, {}, { blocks: true, text: false });
+  const { data } = await entro(20000, o.recognize(c, {}, { blocks: true, text: false }));
   for (const b of data.blocks ?? []) for (const p of b.paragraphs) for (const l of p.lines) for (const w of l.words) {
     if (w.confidence < minimo || !/[\p{L}\d]/u.test(w.text)) continue;
     out.push({ str: w.text, x: w.bbox.x0, y: l.bbox.y1, w: w.bbox.x1 - w.bbox.x0, h: Math.max(1, l.bbox.y1 - l.bbox.y0), dir: 0, incerto: w.confidence < 60 });
@@ -153,7 +154,7 @@ async function usa() {
       } else testi = await leggi(c, '3'); // foto o scansione: si legge tutto
       loghi = righe(await leggi(dritta, '11', 0));
       for (const r of ritagliLoghi(dritta)) loghi.push(...righe(await leggi(r.tela, '11', 0)).map(l => ({ ...l, h: l.h / r.k * .75 })));
-    } catch (e) { console.warn('OCR', e) }
+    } catch (e) { console.warn('OCR', e); if (e.message === 'timeout') { ocr = Promise.reject(e); ocr.catch(() => {}) } } // si prosegue senza loghi
     dati = estrai(righe(testi.map(versoLettura)), valori, loghi);
   }
   return { src: c.toDataURL('image/png'), prop: crop.w / crop.h, dati };

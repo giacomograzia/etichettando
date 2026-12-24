@@ -6,11 +6,14 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
 const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.gz': 'application/octet-stream' };
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; font-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'";
+// Se il file cambia mentre il programma è aperto, l'interfaccia chiede di riavviarlo.
+const SORGENTE = fileURLToPath(import.meta.url), AVVIATO = readFileSync(SORGENTE, 'utf8');
 const MAX = 25 * 1024 * 1024;
 
 // Il codice viene tradotto dall'interfaccia (vedi public/lingua.js).
@@ -78,7 +81,7 @@ export function creaServer({ dati = path.join(QUI, 'dati') } = {}) {
 
   async function api(req, url) {
     const via = `${req.method} ${url.pathname}`;
-    if (via === 'GET /api/stato') return { stampante: await leggi(fConfig), code: await codeCups(), locale: locale(req) };
+    if (via === 'GET /api/stato') return { stampante: await leggi(fConfig), code: await codeCups(), locale: locale(req), aggiornato: await readFile(SORGENTE, 'utf8').then(s => s === AVVIATO, () => true) };
     if (via === 'PUT /api/stampante') {
       if (!locale(req)) throw new Errore(403, 'locale');
       const c = await verificaConfig(await json(req)); await scrivi(fConfig, c); return c;
