@@ -46,13 +46,15 @@ export function pulisci(d) {
 }
 
 // Talloncino: solo i dati presenti. Senza dati resta vuoto.
-export function talloncino(f, { nome = '', citta = '', ordine = '', tracking = '' }) {
+export function talloncino(f, { nome = '', citta = '', ordine = '', tracking = '', corriere = '' }) {
   if (!f.taglio) return [];
-  const barre = !!tracking && f.taglio >= 14 && f.w >= 90, largo = f.w - 8 - (barre ? 52 : 0), el = [];
-  const voci = [[nome, t('c_dest'), { grassetto: true }], [citta, t('c_citta'), {}], [ordine, t('c_ordine'), { prefisso: t('c_ordine') + ': ' }], [barre ? '' : tracking, 'Tracking', {}]].filter(v => v[0]);
-  const passo = Math.min(5, (f.taglio - 4) / Math.max(1, voci.length));
-  voci.forEach(([testo, campo, altro], i) => el.push(nuovo('testo', { x: 4, y: 3 + i * passo, w: largo, h: passo, corpo: Math.min(3.6, passo * .78), testo, campo, ...altro })));
-  if (barre) el.push(nuovo('barre', { x: f.w - 54, y: 3, w: 50, h: f.taglio - 5, testo: tracking, campo: 'Tracking' }));
+  const barre = !!tracking && f.taglio >= 14 && f.w >= 90, moduli = (/^\d+$/.test(tracking) ? Math.ceil(tracking.length / 2) + 1 : tracking.length) * 11 + 35, wBarre = Math.min(f.w - 38, Math.max(50, moduli * .25 + 6)), largo = f.w - 8 - (barre ? wBarre + 2 : 0), el = [];
+  const testo = (testo, campo, y, w, h, altro) => el.push(nuovo('testo', { x: 4, y, w, h, corpo: Math.max(2, Math.min(3.8, h * .8, w / (((altro.prefisso ?? '') + testo).length * .58))), testo, campo, ...altro }));
+  if (corriere) testo(corriere, t('c_corriere'), 2, f.w - 8, 4.6, { grassetto: true });
+  const y0 = corriere ? 6.8 : 3, voci = [[nome, t('c_dest'), { grassetto: !corriere }], [citta, t('c_citta'), {}], [ordine, t('c_ordine'), { prefisso: t('c_ordine') + ': ' }], [barre ? '' : tracking, 'Tracking', {}]].filter(v => v[0]);
+  const passo = Math.min(5, (f.taglio - 1 - y0) / Math.max(1, voci.length));
+  voci.forEach(([v, campo, altro], i) => testo(v, campo, y0 + i * passo, largo, passo, altro));
+  if (barre) el.push(nuovo('barre', { x: f.w - 4 - wBarre, y: y0, w: wBarre, h: f.taglio - y0 - 1.5, testo: tracking, campo: 'Tracking' }));
   return el;
 }
 
@@ -60,7 +62,7 @@ function spedizione(f) {
   const y = inizio(f), W = f.w - 6, H = f.h - y - 3, a = y + H * .14, b = y + H * .56, c = y + H * .77, lato = Math.min(c - b - 4, 30);
   const T = (testo, campo, yy, h, corpo, altro) => nuovo('testo', { x: 6, y: yy, w: W - 6, h, corpo, testo, campo, ...altro });
   return [
-    ...talloncino(f, { nome: t('x_nome'), ordine: 'TEST-0001', tracking: 'TEST0001' }),
+    ...talloncino(f, { nome: t('x_nome'), ordine: 'TEST-0001', tracking: 'TEST0001', corriere: t('c_corriere') }),
     nuovo('riquadro', { x: 3, y, w: W, h: H }),
     ...[a, b, c].map(yy => nuovo('riga', { x: 3, y: yy, w: W })),
     T(t('x_mitt'), t('c_mitt'), y + 2, a - y - 3, 3.8),

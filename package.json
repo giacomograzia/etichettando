@@ -1,20 +1,24 @@
 {
   "name": "zebra-label-editor",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Browser-based label editor for Zebra (ZPL) printers, no driver needed",
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/estrai.test.js test/server.test.js test/zpl.test.js",
     "vendor": "node strumenti/vendor.js"
   },
   "devDependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
     "@zxing/library": "^0.21.3",
     "esbuild": "^0.25.0",
     "jsbarcode": "^3.11.6",
     "pdfjs-dist": "4.10.38",
-    "qrcode-generator": "^1.4.4"
+    "qrcode-generator": "^1.4.4",
+    "tesseract.js": "^7.0.0"
   }
 }

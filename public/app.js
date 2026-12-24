@@ -277,7 +277,7 @@ scegli(null, 'filePdf', async file => {
   const r = await importa(file); if (!r) return;
   const f = { ...rotolo }, y = inizio(f), W = f.w - 4, H = f.h - y - 2, w = Math.min(W, H * r.prop), tall = talloncino(f, r.dati);
   entra({ id: null, nome: '', formato: f, elementi: [nuovo('img', { x: (f.w - w) / 2, y, w, h: w / r.prop, src: r.src }), ...tall] }, false);
-  if (f.taglio) esito(t(tall.length ? 'tallOk' : 'tallNo'));
+  if (f.taglio) esito(t(!tall.length ? 'tallNo' : r.dati.corriere ? 'tallOk' : 'tallCorr'));
 });
 for (const b of document.querySelectorAll('#aggiungi [data-t]')) { const tipo = b.dataset.t; b.onclick = () => tipo === 'testo' ? scriviNuovo() : aggiungi(nuovo(tipo, { y: inizio(d.formato) + 3, w: Math.min(nuovo(tipo).w, d.formato.w - 10) })) }
 scegli('apriImg', 'fileImg', async f => {

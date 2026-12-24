@@ -11,8 +11,8 @@ Editor di etichette per stampanti Zebra. Si usa dal browser, funziona senza inte
 - Galleria iniziale con i modelli pronti e le etichette salvate.
 - Etichette a mano libera: testi, codici a barre (Code 128), QR, linee, riquadri e immagini. Doppio clic per scrivere sull'etichetta, tasto destro per copiare, incollare, ruotare e centrare.
 - Design salvati, esportabili e importabili come file.
-- Etichette dei corrieri da PDF o immagine, ritagliate e adattate al formato.
-- Talloncino staccabile compilato con i dati letti dal PDF (destinatario, città, ordine, tracking). Se non riconosce nulla, resta vuoto.
+- Etichette dei corrieri da PDF, foto o scansione, ritagliate e adattate al formato.
+- Talloncino staccabile compilato con i dati letti dall'etichetta (corriere, destinatario, città, ordine, tracking). Se non riconosce nulla, resta vuoto. [Vedi gli esempi](#esempi).
 - Formati pronti e personalizzati, con un'etichetta di prova per controllare i bordi.
 - Impostazioni e calibrazione della stampante dall'editor.
 - Interfaccia in italiano e inglese.
@@ -24,6 +24,45 @@ Editor di etichette per stampanti Zebra. Si usa dal browser, funziona senza inte
 3. Fai doppio clic su `Start.command` (Mac) o `Start.bat` (Windows). In alternativa, da terminale: `npm start`, poi apri <http://localhost:8420>.
 
 Non serve `npm install`. Se il Mac blocca `Start.command` perché scaricato da internet, usa `npm start` oppure autorizzalo in Impostazioni di Sistema → Privacy e sicurezza.
+
+## Esempi
+
+Nella schermata iniziale scegli **Da PDF del corriere**, seleziona l'etichetta ricevuta e premi **Usa questa etichetta**. L'editor la ritaglia, la adatta al rotolo e compila il talloncino. Poi puoi modificare tutto e stampare.
+
+I file di prova sono in [`examples/`](examples). Nomi, indirizzi e codici sono inventati; i nomi dei corrieri servono solo a mostrare il riconoscimento.
+
+**Etichetta per armadietto.** Il nome del corriere è solo nel logo e il codice a barre è verticale.
+[`locker.pdf`](examples/locker.pdf)
+
+![Etichetta InPost ed etichetta stampabile con talloncino](docs/example-locker.png)
+
+**Etichetta girata di lato su un foglio A4.** La parte vuota del foglio viene tolta. Il talloncino mostra sia il corriere sia la piattaforma.
+[`returns-a4.pdf`](examples/returns-a4.pdf)
+
+![Etichetta di lato su A4 ed etichetta stampabile con talloncino](docs/example-returns-a4.png)
+
+**Un corriere che il programma non conosce.** Il nome viene preso dall'intestazione.
+[`unlisted-carrier.pdf`](examples/unlisted-carrier.pdf)
+
+![Etichetta di un corriere fuori elenco ed etichetta stampabile con talloncino](docs/example-unlisted-carrier.png)
+
+**Un'immagine al posto del PDF.** Tutto il testo viene letto con l'OCR.
+[`scan.jpg`](examples/scan.jpg)
+
+![Immagine di un'etichetta ed etichetta stampabile con talloncino](docs/example-scan.png)
+
+## Come funziona l'estrazione dei dati
+
+Tutto avviene nel browser: l'etichetta non viene caricata da nessuna parte e non si usano servizi di intelligenza artificiale.
+
+1. **Testo.** Il testo contenuto nel PDF viene letto con posizione, dimensione e direzione, poi raggruppato in righe. Foto e scansioni non contengono testo, quindi lo legge l'OCR.
+2. **Codici a barre.** Vengono decodificati dall'immagine, anche se verticali.
+3. **Loghi.** Testo e codici vengono cancellati e l'OCR legge quello che resta. Così si trovano i nomi presenti solo come logo, anche bianchi su nero.
+4. **Campi.** Alcune regole cercano parole come *Destinatario*, *Ship to*, *Empfänger*, *Ordine* o *Lettera di vettura* e prendono il valore accanto o sotto. Il formato del CAP individua la riga della città. Se manca la parola "destinatario", l'indirizzo viene usato solo se ce n'è uno solo.
+5. **Tracking.** Prima i formati noti (UPS `1Z…`, codici postali internazionali come `RR…IT`, DPD e altri), poi i numeri preceduti da una voce, infine il codice a barre più largo.
+6. **Corriere.** Circa 100 corrieri vengono riconosciuti dal nome o dalla forma del codice. Se sono più di uno, viene prima quello scritto più grande. La piattaforma di vendita, come Vinted Go, si aggiunge dopo. Per gli altri si cerca un nome in evidenza che contenga una parola come *Express*, *Corriere* o *Logistics*.
+
+Nessun programma può riconoscere tutti i corrieri. Se ne manca uno, scrivilo a mano sul talloncino oppure aggiungi una riga in [`public/vettori.js`](public/vettori.js).
 
 ## Collegare la stampante
 
@@ -57,7 +96,7 @@ Design e collegamento stanno nella cartella `dati/`, esclusa da git.
 
 Sviluppato su Mac con una Zebra ZM400 (203 dpi). Dovrebbe funzionare con le altre stampanti ZPL a 203 o 300 dpi. L'avvio su Windows non è ancora stato provato.
 
-Controlla sempre i dati estratti dai PDF e verifica che i codici a barre si leggano prima di spedire.
+Controlla sempre i dati estratti e verifica che i codici a barre si leggano prima di spedire.
 
 ## Sviluppo
 

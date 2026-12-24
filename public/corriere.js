@@ -12,9 +12,9 @@ async function paginaPdf() {
   const v = p.getViewport({ scale: Math.min(600 / 72, 5000 / Math.max(v1.width, v1.height)), rotation }), [c, x] = tela(v.width, v.height);
   const [testo] = await Promise.all([p.getTextContent(), p.render({ canvasContext: x, viewport: v, intent: 'print' }).promise]);
   if (mio !== turno) return;
-  pezzi = testo.items.filter(i => i.str).map(i => {
-    const m = pdfjs.Util.transform(v.transform, i.transform), h = Math.hypot(m[2], m[3]);
-    return { str: i.str, x: m[4], y: m[5], w: i.width * v.scale, h, dritto: m[0] > 0 && Math.abs(m[1]) < Math.abs(m[0]) * .05 };
+  pezzi = testo.items.filter(i => i.str.trim()).map(i => {
+    const m = pdfjs.Util.transform(v.transform, i.transform), h = Math.hypot(m[2], m[3]), g = Math.atan2(m[1], m[0]) * 2 / Math.PI, dir = (Math.round(g) + 4) % 4;
+    return { str: i.str, x: m[4], y: m[5], w: i.width * v.scale, h, dir, dritto: Math.abs(g - Math.round(g)) < .05 };
   }).filter(i => i.dritto && i.h);
   $('cPagine').hidden = pdf.numPages < 2; $('cNum').textContent = t('pagina', pag, pdf.numPages);
   imposta(c);
@@ -51,21 +51,87 @@ async function carica(f) {
   } catch (e) { console.error(e); throw new Error(t('fileNo')) }
 }
 
+// Lettori: ognuno restituisce i risultati, o niente se il browser non lo permette.
 async function codici(c) {
   if ('BarcodeDetector' in globalThis) try {
-    const r = await new BarcodeDetector().detect(c); if (r.length) return r.sort((a, b) => b.boundingBox.width - a.boundingBox.width).map(b => b.rawValue);
+    const r = await new BarcodeDetector().detect(c), lato = b => Math.max(b.boundingBox.width, b.boundingBox.height);
+    if (r.length) return r.sort((a, b) => lato(b) - lato(a)).map(b => ({ testo: b.rawValue, ...b.boundingBox.toJSON() }));
   } catch {}
-  // Altri browser: si cerca una fascia alla volta, perché il lettore trova un solo codice per immagine.
+  // Altri browser: si cerca una fascia alla volta, perché il lettore trova un solo codice per immagine. Poi si riprova di lato.
   const trovati = new Set(), lettore = new zxing.MultiFormatReader(), hints = new Map([[zxing.DecodeHintType.TRY_HARDER, true]]);
-  const k = Math.min(1, 1600 / c.width), alto = Math.round(c.width * k * .35);
-  const [r, x] = tela(c.width * k, c.height * k); x.drawImage(c, 0, 0, r.width, r.height);
-  for (let y = 0; y < r.height; y += Math.round(alto / 2)) {
-    const h = Math.min(alto, r.height - y), a = x.getImageData(0, y, r.width, h).data, l = new Uint8ClampedArray(r.width * h);
-    for (let i = 0; i < l.length; i++) l[i] = (a[i * 4] + a[i * 4 + 1] * 2 + a[i * 4 + 2]) >> 2;
-    try { trovati.add(lettore.decode(new zxing.BinaryBitmap(new zxing.HybridBinarizer(new zxing.RGBLuminanceSource(l, r.width, h))), hints).getText()) } catch {}
-    await new Promise(r => setTimeout(r));
+  for (const d of [0, 1]) {
+    const g = gira(c, d), k = Math.min(1, 1600 / g.width), alto = Math.round(g.width * k * .35), [r, x] = tela(g.width * k, g.height * k); x.drawImage(g, 0, 0, r.width, r.height);
+    for (let y = 0; y < r.height; y += Math.round(alto / 2)) {
+      const h = Math.min(alto, r.height - y), a = x.getImageData(0, y, r.width, h).data, l = new Uint8ClampedArray(r.width * h);
+      for (let i = 0; i < l.length; i++) l[i] = (a[i * 4] + a[i * 4 + 1] * 2 + a[i * 4 + 2]) >> 2;
+      try { trovati.add(lettore.decode(new zxing.BinaryBitmap(new zxing.HybridBinarizer(new zxing.RGBLuminanceSource(l, r.width, h))), hints).getText()) } catch {}
+      await new Promise(r => setTimeout(r));
+    }
   }
-  return [...trovati];
+  return [...trovati].map(testo => ({ testo }));
+}
+// Ruota la tela di d quarti di giro in senso antiorario: un testo con verso d diventa dritto.
+function gira(c, d) {
+  if (!d) return c;
+  const [r, x] = d % 2 ? tela(c.height, c.width) : tela(c.width, c.height);
+  x.translate(r.width / 2, r.height / 2); x.rotate(-d * Math.PI / 2); x.drawImage(c, -c.width / 2, -c.height / 2); return r;
+}
+// Porta un punto nel sistema in cui il testo con verso d si legge da sinistra a destra.
+const versoLettura = p => ({ ...p, x: [p.x, p.y, -p.x, -p.y][p.dir], y: [p.y, -p.x, -p.y, p.x][p.dir] });
+
+// OCR nel browser: il file non esce dal computer.
+let ocr;
+function avviaOcr() {
+  return ocr ??= (async () => {
+    const { default: T } = await import('./vendor/ocr/tesseract.esm.min.js'), base = new URL('./vendor/ocr/', import.meta.url).href;
+    return T.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core.wasm.js', langPath: base.slice(0, -1), workerBlobURL: false, cacheMethod: 'none' }, { debug_file: '/dev/null' });
+  })().catch(e => { ocr = null; throw e });
+}
+async function leggi(c, modo, minimo = 30) {
+  const o = await avviaOcr(), out = [];
+  await o.setParameters({ tessedit_pageseg_mode: modo });
+  const { data } = await o.recognize(c, {}, { blocks: true, text: false });
+  for (const b of data.blocks ?? []) for (const p of b.paragraphs) for (const l of p.lines) for (const w of l.words) {
+    if (w.confidence < minimo || !/[\p{L}\d]/u.test(w.text)) continue;
+    out.push({ str: w.text, x: w.bbox.x0, y: l.bbox.y1, w: w.bbox.x1 - w.bbox.x0, h: Math.max(1, l.bbox.y1 - l.bbox.y0), dir: 0, incerto: w.confidence < 60 });
+  }
+  return out;
+}
+
+// Isola i loghi rimasti sulla pagina: scarta le cornici, raggruppa le macchie vicine e inverte le zone nere con scritte bianche.
+function ritagliLoghi(c) {
+  const { width: w, height: h } = c, [pulita, px] = tela(w, h); px.drawImage(c, 0, 0);
+  const img = px.getImageData(0, 0, w, h), a = img.data, nero = new Uint8Array(w * h), zone = [];
+  for (let i = 0; i < nero.length; i++) nero[i] = a[i * 4] + a[i * 4 + 1] + a[i * 4 + 2] < 420 ? 1 : 0;
+  // Gruppi di celle piene che si toccano, a distanza dx, dy.
+  const gruppi = (pieno, W, H, dx, dy) => {
+    const visto = new Uint8Array(W * H), out = [];
+    for (let i = 0; i < pieno.length; i++) {
+      if (visto[i] || !pieno[i]) continue;
+      const g = { x0: W, x1: 0, y0: H, y1: 0, celle: [i] }; visto[i] = 1;
+      for (let k = 0; k < g.celle.length; k++) {
+        const n = g.celle[k], x = n % W, y = n / W | 0; g.x0 = Math.min(g.x0, x); g.x1 = Math.max(g.x1, x); g.y0 = Math.min(g.y0, y); g.y1 = Math.max(g.y1, y);
+        for (let Y = Math.max(0, y - dy); Y <= Math.min(H - 1, y + dy); Y++) for (let X = Math.max(0, x - dx); X <= Math.min(W - 1, x + dx); X++) { const m = Y * W + X; if (pieno[m] && !visto[m]) { visto[m] = 1; g.celle.push(m) } }
+      }
+      out.push({ ...g, w: g.x1 - g.x0 + 1, h: g.y1 - g.y0 + 1 });
+    }
+    return out;
+  };
+  const q = Math.max(6, Math.round(w / 130)), W = Math.floor(w / q), H = Math.floor(h / q), conta = () => { const n = new Uint32Array(W * H); for (let y = 0; y < H * q; y++) for (let x = 0; x < W * q; x++) n[(y / q | 0) * W + (x / q | 0)] += nero[y * w + x]; return n };
+  // Zone nere: celle tutte piene, larghe almeno due celle.
+  const tutte = conta().map(n => n === q * q ? 1 : 0), dense = tutte.map((v, i) => v && [[0, 1, W, W + 1], [0, -1, W, W - 1], [0, 1, -W, 1 - W], [0, -1, -W, -W - 1]].some(o => o.every(d => tutte[i + d])) ? 1 : 0);
+  for (const g of gruppi(dense, W, H, 1, 1)) if (g.w * q > w * .08 && g.h * q > w * .03) zone.push({ x: g.x0 * q, y: g.y0 * q, w: g.w * q, h: g.h * q, da: c, inverti: true });
+  for (const g of gruppi(nero, w, h, 1, 1)) if (Math.max(g.w, g.h) > w * .12 && g.celle.length < g.w * g.h * .2 || Math.max(g.w, g.h) > w * .12 && Math.min(g.w, g.h) < w * .015) for (const i of g.celle) {
+    nero[i] = 0; for (const j of [i - 1, i, i + 1, i - w, i + w]) if (j >= 0 && j < nero.length) a.fill(255, j * 4, j * 4 + 4);
+  }
+  px.putImageData(img, 0, 0);
+  for (const g of gruppi(conta().map(n => n > 2 ? 1 : 0), W, H, 3, 1)) if (g.w * q > w * .06 && g.h * q > w * .015 && g.w > g.h * .8) zone.push({ x: g.x0 * q, y: g.y0 * q, w: g.w * q, h: g.h * q, da: pulita });
+  return zone.sort((a, b) => !!b.inverti - !!a.inverti || b.w * b.h - a.w * a.h).slice(0, 7).map(r => {
+    const k = Math.min(3, 300 / r.w), m = 12, [t, x] = tela(r.w * k + m * 2, r.h * k + m * 2);
+    x.imageSmoothingQuality = 'high'; x.drawImage(r.da, r.x, r.y, r.w, r.h, m, m, r.w * k, r.h * k);
+    if (r.inverti) { const d = x.getImageData(m, m, t.width - m * 2, t.height - m * 2); for (let i = 0; i < d.data.length; i++) if (i % 4 < 3) d.data[i] = 255 - d.data[i]; x.putImageData(d, m, m) }
+    return { tela: t, k };
+  });
 }
 
 async function usa() {
@@ -73,8 +139,22 @@ async function usa() {
   x.imageSmoothingQuality = 'high'; x.drawImage(src, crop.x, crop.y, crop.w, crop.h, 0, 0, c.width, c.height);
   let dati = {};
   if ($('cDati').checked) {
-    const dentro = pezzi.filter(p => p.x >= crop.x - 2 && p.x < crop.x + crop.w && p.y >= crop.y && p.y <= crop.y + crop.h + 2);
-    dati = estrai(righe(dentro), await codici(c));
+    let testi = pezzi.filter(p => p.x >= crop.x - 2 && p.x < crop.x + crop.w && p.y >= crop.y && p.y <= crop.y + crop.h + 2).map(p => ({ ...p, x: (p.x - crop.x) * k, y: (p.y - crop.y) * k, w: p.w * k, h: p.h * k }));
+    const barre = await codici(c), valori = barre.map(b => b.testo); let loghi = [];
+    try {
+      let dritta = c;
+      if (testi.length > 3) {
+        // Il PDF contiene già il testo: si cancellano testo e codici, così all'OCR restano solo i loghi.
+        const [g, y] = tela(c.width, c.height); y.drawImage(c, 0, 0); y.fillStyle = '#fff';
+        for (const b of barre) if (b.width) y.fillRect(b.x - 6, b.y - 6, b.width + 12, b.height + 12);
+        for (const p of testi) { y.save(); y.translate(p.x, p.y); y.rotate(p.dir * Math.PI / 2); y.fillRect(-1, -p.h * .85, p.w + 2, p.h * 1.12); y.restore() }
+        const n = [0, 0, 0, 0]; for (const p of testi) n[p.dir] += p.str.length;
+        dritta = gira(g, n.indexOf(Math.max(...n)));
+      } else testi = await leggi(c, '3'); // foto o scansione: si legge tutto
+      loghi = righe(await leggi(dritta, '11', 0));
+      for (const r of ritagliLoghi(dritta)) loghi.push(...righe(await leggi(r.tela, '11', 0)).map(l => ({ ...l, h: l.h / r.k * .75 })));
+    } catch (e) { console.warn('OCR', e) }
+    dati = estrai(righe(testi.map(versoLettura)), valori, loghi);
   }
   return { src: c.toDataURL('image/png'), prop: crop.w / crop.h, dati };
 }
@@ -82,11 +162,11 @@ async function usa() {
 // Mostra la finestra di ritaglio. Restituisce { src, prop, dati }, oppure null se annullata.
 export async function importa(file) {
   if (!await carica(file)) return null;
-  $('corriere').showModal();
+  $('corriere').showModal(); avviaOcr().catch(() => {});
   return new Promise(ok => { fine = ok });
 }
 const chiudi = v => { turno++; $('corriere').close(); fine?.(v); fine = null };
-$('cUsa').onclick = async () => { $('cUsa').disabled = true; try { chiudi(await usa()) } catch (e) { console.error(e); errore(t('letturaNo')) } finally { $('cUsa').disabled = false } };
+$('cUsa').onclick = async () => { $('cUsa').disabled = true; $('cUsa').textContent = t('cLeggo'); try { chiudi(await usa()) } catch (e) { console.error(e); errore(t('letturaNo')) } finally { $('cUsa').disabled = false; $('cUsa').textContent = t('cUsa') } };
 $('cAnnulla').onclick = () => chiudi(null);
 $('corriere').addEventListener('cancel', e => { e.preventDefault(); chiudi(null) });
 $('cAuto').onclick = () => { crop = bordi(); vista(crop) };
