@@ -1,3 +1,5 @@
+<img src="docs/icon.png" alt="" width="96">
+
 # Etichettando
 
 [English](README.md)
