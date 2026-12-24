@@ -8,9 +8,7 @@ Editor di etichette per stampanti Zebra. Si usa dal browser, funziona senza inte
 
 ![Editor](docs/editor.png)
 
-<img src="docs/zebra-zm400.png" alt="Stampante di etichette Zebra ZM400" width="300">
-
-È stato creato per la **Zebra ZM400**, qui sopra.
+È stato creato per la **Zebra ZM400**.
 
 ## Cosa fa
 
@@ -182,6 +180,8 @@ Design, cronologia delle stampe e collegamento stanno nella cartella `dati/`, es
 ## Compatibilità
 
 Sviluppato su Mac con una Zebra ZM400 (203 dpi). Dovrebbe funzionare con le altre stampanti ZPL a 203 o 300 dpi. Le versioni per Windows e per Mac Intel non sono ancora state provate su computer reali.
+
+<img src="docs/zebra-zm400.png" alt="Stampante di etichette Zebra ZM400" width="300">
 
 Controlla sempre i dati estratti e verifica che i codici a barre si leggano prima di spedire.
 

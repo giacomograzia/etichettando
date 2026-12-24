@@ -8,9 +8,7 @@ A label editor for Zebra printers. It runs in your browser, works offline and se
 
 ![Gallery](docs/gallery.png)
 
-<img src="docs/zebra-zm400.png" alt="Zebra ZM400 label printer" width="300">
-
-It was created for the **Zebra ZM400**, shown above.
+It was created for the **Zebra ZM400**.
 
 ## Features
 
@@ -184,6 +182,8 @@ Designs, print history and the printer connection are stored in `dati/`, which g
 ## Compatibility
 
 Developed on a Mac with a Zebra ZM400 (203 dpi). It should work with other 203 or 300 dpi ZPL printers. The Windows and Intel Mac versions have not been tested on real computers yet.
+
+<img src="docs/zebra-zm400.png" alt="Zebra ZM400 label printer" width="300">
 
 Always check the extracted data, and make sure barcodes scan before you ship.
 
