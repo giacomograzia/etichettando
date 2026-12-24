@@ -125,6 +125,8 @@ Su Windows, per una stampante collegata via USB, usa **Stampa dal browser, con i
 
 Se la stampa esce capovolta rispetto al talloncino, cambia **Esce per primo il lato alto**.
 
+**Testina della stampante:** lascia **203 dpi**, a meno che la stampante abbia una testina a 300 dpi. È una caratteristica della stampante, non un livello di qualità: con il valore sbagliato la stampa esce più grande o più piccola dell'etichetta.
+
 ## Usarlo da più computer
 
 `npm start -- --lan` rende l'editor raggiungibile dagli altri computer della rete locale. Chi lo apre può stampare e modificare o eliminare i design, perché **non c'è una password**: usalo solo su una rete fidata, o dietro una VPN, e non esporre su internet né l'editor né la porta 9100. Il collegamento alla stampante si cambia solo dal computer su cui gira il programma.

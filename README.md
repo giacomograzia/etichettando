@@ -127,6 +127,8 @@ On Windows, for a USB printer, use **Print from the browser with the installed d
 
 If the print comes out upside down relative to the stub, change **Top edge comes out first**.
 
+**Printhead setting:** keep **203 dpi** unless your printer has a 300 dpi printhead. It is a hardware property, not a quality setting: the wrong value makes the print larger or smaller than the label.
+
 ## Using it from several computers
 
 `npm start -- --lan` makes the editor reachable from other computers on your local network. Anyone who opens it can print and can change or delete designs, because **there is no password**: use it only on a trusted network or behind a VPN, and never expose the editor or port 9100 to the internet. The printer connection can only be changed on the computer running the program.

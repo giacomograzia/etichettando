@@ -11,7 +11,7 @@ const copiaDi = v => JSON.parse(JSON.stringify(v));
 const formatoDi = ({ w, h, taglio, inverti }) => ({ w, h, taglio, inverti });
 
 let s = { dpmm: 8, materiale: 'diretto', sensore: 'spazio', scurezza: 15, velocita: 2 };
-try { s = { ...s, ...JSON.parse(localStorage.getItem('zebra-stampa') ?? '{}') } } catch {}
+try { s = { ...s, ...JSON.parse(localStorage.getItem('zebra-stampa') ?? '{}') }; if (s.dpmm !== 12 || !s.testina300) s.dpmm = 8 } catch {} // 300 dpi vale solo se confermato
 let d = { id: null, nome: '', formato: formatoDi(FORMATI[0]), elementi: [] }, scelto = null, salvato = '', ultimo = null, giro = 0;
 let storia = [], pos = -1, vista = 'home', appunti = null, scrivendo = null;
 let rotolo = formatoDi(FORMATI[0]); // formato proposto per le nuove etichette
@@ -308,7 +308,7 @@ $('browser').onclick = async () => {
 };
 for (const x of document.querySelectorAll('[data-s]')) {
   x.value = s[x.dataset.s];
-  x.onchange = () => { if (!x.validity.valid) { x.value = s[x.dataset.s]; return } s[x.dataset.s] = x.tagName === 'INPUT' || x.dataset.s === 'dpmm' ? +x.value : x.value; localStorage.setItem('zebra-stampa', JSON.stringify(s)); ridisegna() };
+  x.onchange = () => { if (!x.validity.valid || x.dataset.s === 'dpmm' && x.value === '12' && !confirm(t('confDpi'))) { x.value = s[x.dataset.s]; return } if (x.dataset.s === 'dpmm') s.testina300 = x.value === '12'; s[x.dataset.s] = x.tagName === 'INPUT' || x.dataset.s === 'dpmm' ? +x.value : x.value; localStorage.setItem('zebra-stampa', JSON.stringify(s)); ridisegna() };
 }
 const tipo = () => { $('pRete').hidden = $('pTipo').value !== 'rete'; $('pCups').hidden = $('pTipo').value !== 'cups' };
 $('pTipo').onchange = tipo;
