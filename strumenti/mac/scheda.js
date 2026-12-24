@@ -2,7 +2,7 @@
 // Uso: osascript -l JavaScript scheda.js indirizzo [identificativo del browser]
 ObjC.import('AppKit');
 const CHROMIUM = ['com.google.Chrome', 'com.brave.Browser', 'com.microsoft.edgemac', 'com.vivaldi.Vivaldi', 'com.operasoftware.Opera', 'org.chromium.Chromium'];
-const TITOLI = ['Zebra etichette', 'Zebra labels'];
+const TITOLI = ['Etichettando', 'Zebra etichette', 'Zebra labels']; // gli ultimi due sono i nomi precedenti
 function run([url, scelto]) {
   try {
     const id = scelto || ObjC.unwrap($.NSBundle.bundleWithURL($.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString(url))).bundleIdentifier);

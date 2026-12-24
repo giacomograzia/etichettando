@@ -73,7 +73,8 @@ async function json(req) {
   return v;
 }
 
-export function creaServer({ dati = path.join(QUI, 'dati') } = {}) {
+// L'app installata tiene i dati fuori dal programma, così un aggiornamento non li cancella.
+export function creaServer({ dati = process.env.ETICHETTANDO_DATI || path.join(QUI, 'dati') } = {}) {
   const fConfig = path.join(dati, 'stampante.json'), dDesign = path.join(dati, 'design');
   const leggi = async f => { try { return JSON.parse(await readFile(f, 'utf8')) } catch { return null } };
   const scrivi = async (f, v) => { await mkdir(path.dirname(f), { recursive: true }); const t = `${f}.${randomUUID()}.tmp`; await writeFile(t, JSON.stringify(v)); await rename(t, f) };
@@ -137,8 +138,16 @@ function apri(url) {
   spawn(c, a, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
 }
 
+// Con --installata (usato dall'installer per Windows) i dati stanno nella cartella dell'utente e la porta è un'altra.
+export function cartellaUtente(sistema = process.platform, env = process.env, casa = os.homedir()) {
+  const p = sistema === 'win32' ? path.win32 : path.posix;
+  const base = sistema === 'win32' ? env.APPDATA || p.join(casa, 'AppData', 'Roaming') : sistema === 'darwin' ? p.join(casa, 'Library', 'Application Support') : env.XDG_DATA_HOME || p.join(casa, '.local', 'share');
+  return p.join(base, 'Etichettando');
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const porta = Number(process.env.PORT) || 8420, rete = (process.argv.includes('--lan') || process.argv.includes('--rete')), url = `http://localhost:${porta}`;
+  const installata = process.argv.includes('--installata'), porta = Number(process.env.PORT) || (installata ? 8421 : 8420), rete = (process.argv.includes('--lan') || process.argv.includes('--rete')), url = `http://localhost:${porta}`;
+  if (installata) { process.title = 'Etichettando'; process.env.ETICHETTANDO_DATI ||= cartellaUtente() }
   const s = creaServer();
   s.on('error', e => {
     if (e.code !== 'EADDRINUSE') throw e;

@@ -1,4 +1,4 @@
-# Zebra etichette
+# Etichettando
 
 [English](README.md)
 
@@ -24,6 +24,26 @@ Editor di etichette per stampanti Zebra. Si usa dal browser, funziona senza inte
 
 ## Avvio
 
+### Installer
+
+Scarica il file per il tuo computer dalla [pagina delle release](https://github.com/giacomograzia/etichettando/releases/latest). Node.js è già incluso.
+
+| Computer | File |
+|---|---|
+| Mac con Apple Silicon (M1 e successivi) | `-mac-arm64.dmg` |
+| Mac Intel | `-mac-intel.dmg` |
+| Windows 10 o successivo, 64 bit | `-windows.exe` |
+
+Su Linux usa la [cartella del progetto](#dalla-cartella-del-progetto).
+
+**Mac.** Apri il `.dmg` e trascina **Etichettando** su Applications. La prima volta macOS blocca l'app, perché non è firmata con un account Apple a pagamento: premi **Fine**, poi vai in Impostazioni di Sistema → Privacy e sicurezza e premi **Apri comunque**. Per chiuderla: tasto destro sull'icona nel Dock → **Esci**.
+
+**Windows.** Apri il file `.exe`; non servono permessi di amministratore. Non è firmato, quindi può comparire SmartScreen: premi **Ulteriori informazioni → Esegui comunque**. Quando il programma è aperto c'è una finestra ridotta a icona nella barra delle applicazioni: chiudila per chiudere il programma.
+
+L'editor si apre nel browser, su <http://localhost:8421>. Design e collegamento della stampante restano quando aggiorni il programma: stanno in `~/Library/Application Support/Etichettando` (Mac) o `%APPDATA%\Etichettando` (Windows).
+
+### Dalla cartella del progetto
+
 1. Installa [Node.js](https://nodejs.org) 18 o successivo.
 2. Scarica questa repo (**Code → Download ZIP**) ed estraila.
 3. Fai doppio clic su `Start.command` (Mac) o `Start.bat` (Windows). In alternativa, da terminale: `npm start`, poi apri <http://localhost:8420>.
@@ -32,7 +52,7 @@ Non serve `npm install`. Se il Mac blocca `Start.command` perché scaricato da i
 
 ### App per il Dock del Mac
 
-Fai doppio clic su `Create Mac app.command`. Crea **Zebra Labels** nella cartella Applicazioni del tuo utente; trascinala nel Dock.
+Fai doppio clic su `Create Mac app.command`. Crea **Etichettando** nella cartella Applicazioni del tuo utente; trascinala nel Dock.
 
 - Con un clic avvia il programma e apre l'editor nel browser. Se l'editor è già aperto, torna a quella scheda (Safari, Chrome, Brave, Edge, Vivaldi e Opera). macOS chiede una volta il permesso di controllare il browser.
 - Con il tasto destro e **Esci** chiudi il programma.
@@ -137,15 +157,19 @@ Se la stampa esce capovolta rispetto al talloncino, cambia **Esce per primo il l
 
 Variabili facoltative: `PORT` per la porta, `ZEBRA_HOST` per ammettere altri nomi host, separati da virgola.
 
-Design e collegamento stanno nella cartella `dati/`, esclusa da git.
+Design e collegamento stanno nella cartella `dati/`, esclusa da git. `ETICHETTANDO_DATI` permette di scegliere un'altra cartella.
 
 ## Compatibilità
 
-Sviluppato su Mac con una Zebra ZM400 (203 dpi). Dovrebbe funzionare con le altre stampanti ZPL a 203 o 300 dpi. L'avvio su Windows non è ancora stato provato.
+Sviluppato su Mac con una Zebra ZM400 (203 dpi). Dovrebbe funzionare con le altre stampanti ZPL a 203 o 300 dpi. Le versioni per Windows e per Mac Intel non sono ancora state provate su computer reali.
 
 Controlla sempre i dati estratti e verifica che i codici a barre si leggano prima di spedire.
 
 ## Sviluppo
+
+`npm run installer:mac` crea il `.dmg` in `dist/`, per l'architettura del Node.js usato. Serve quello ufficiale di nodejs.org, non quello di Homebrew; `NODE_BIN=/percorso/di/node` ne sceglie un altro, per esempio quello x64 per i Mac Intel.
+
+`npm run installer:windows -- node-v…-win-x64.zip` crea l'installer per Windows da Mac o Linux. Servono NSIS (`brew install makensis` o `apt install nsis`) e lo zip di Node.js per Windows scaricato da nodejs.org.
 
 `npm test` esegue i test. `npm install && npm run vendor` ricrea le librerie in `public/vendor`.
 

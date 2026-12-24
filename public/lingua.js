@@ -1,6 +1,6 @@
 // Testi dell'interfaccia: [italiano, inglese]. {0}, {1}… sono i valori inseriti.
 const T = {
-  titolo: ['Zebra etichette', 'Zebra labels'], lingua: ['Lingua', 'Language'], home: ['Tutte le etichette', 'All labels'],
+  titolo: ['Etichettando', 'Etichettando'], lingua: ['Lingua', 'Language'], home: ['Tutte le etichette', 'All labels'],
   nuova: ['Nuova etichetta', 'New label'], mie: ['Le tue etichette', 'Your labels'], nessuna: ['Le etichette che salvi compaiono qui.', 'Labels you save appear here.'],
   rotolo: ['Formato delle nuove etichette', 'Size for new labels'], importa: ['Importa file', 'Import file'], opzioni: ['Opzioni per {0}', 'Options for {0}'], apri: ['Apri', 'Open'], senzaNome: ['Senza nome', 'Untitled'],
   m_vuota: ['Vuota', 'Blank'], m_spedizione: ['Spedizione', 'Shipping'], m_pdf: ['Da PDF del corriere', 'From a carrier PDF'], m_prodotto: ['Prodotto e prezzo', 'Product and price'], m_indirizzo: ['Indirizzo', 'Address'], m_fragile: ['Fragile', 'Fragile'], m_inventario: ['Inventario con QR', 'Inventory with QR'],

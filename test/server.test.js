@@ -5,7 +5,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { creaServer } from '../server.js';
+import { cartellaUtente, creaServer } from '../server.js';
 
 const ascolta = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.address().port)));
 
@@ -41,8 +41,20 @@ test('server', async t => {
     assert.equal((await fetch(base + '/')).status, 200);
     for (const v of ['/..%2fserver.js', '/%2e%2e/package.json', '/..%2fdati%2fstampante.json', '/%']) assert.ok([400, 404].includes((await fetch(base + v)).status), v);
   });
+  await t.test('i dati possono stare fuori dal programma', async () => {
+    process.env.ETICHETTANDO_DATI = dati; const altro = creaServer(); delete process.env.ETICHETTANDO_DATI;
+    t.after(() => altro.close());
+    const stato = await (await fetch(`http://127.0.0.1:${await ascolta(altro)}/api/stato`)).json();
+    assert.deepEqual(stato.stampante, { tipo: 'rete', host: '127.0.0.1', porta: pf }); altro.closeAllConnections();
+  });
   await t.test('stampante spenta: errore chiaro', async () => {
     await new Promise(ok => finta.close(ok));
     assert.equal((await chiama('POST', '/api/zpl', '~JC')).status, 502);
   });
+});
+
+test('cartella dei dati della versione installata', () => {
+  assert.equal(cartellaUtente('win32', { APPDATA: 'C:\\Users\\a b\\AppData\\Roaming' }, ''), 'C:\\Users\\a b\\AppData\\Roaming\\Etichettando');
+  assert.equal(cartellaUtente('darwin', {}, '/Users/a'), '/Users/a/Library/Application Support/Etichettando');
+  assert.equal(cartellaUtente('linux', {}, '/home/a'), '/home/a/.local/share/Etichettando');
 });

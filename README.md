@@ -1,4 +1,4 @@
-# Zebra label editor
+# Etichettando
 
 [Italiano](README.it.md)
 
@@ -26,6 +26,26 @@ It was created for the **Zebra ZM400**, shown above.
 
 ## Getting started
 
+### Installer
+
+Download the file for your computer from the [releases page](https://github.com/giacomograzia/etichettando/releases/latest). Node.js is included.
+
+| Computer | File |
+|---|---|
+| Mac with Apple Silicon (M1 or later) | `-mac-arm64.dmg` |
+| Intel Mac | `-mac-intel.dmg` |
+| Windows 10 or later, 64-bit | `-windows.exe` |
+
+On Linux, use the [project folder](#from-the-project-folder).
+
+**Mac.** Open the `.dmg` and drag **Etichettando** onto Applications. The first time, macOS blocks the app because it is not signed with a paid Apple account: click **Done**, then go to System Settings → Privacy & Security and click **Open Anyway**. To quit, right-click the Dock icon → **Quit**.
+
+**Windows.** Open the `.exe`; no administrator rights are needed. It is not signed, so SmartScreen may appear: click **More info → Run anyway**. While the program is running there is a minimized window in the taskbar: close it to quit.
+
+The editor opens in your browser at <http://localhost:8421>. Designs and the printer connection survive updates: they are kept in `~/Library/Application Support/Etichettando` (Mac) or `%APPDATA%\Etichettando` (Windows).
+
+### From the project folder
+
 1. Install [Node.js](https://nodejs.org) 18 or later.
 2. Download this repository (**Code → Download ZIP**) and unzip it.
 3. Double-click `Start.command` (Mac) or `Start.bat` (Windows). Or, from a terminal, run `npm start` and open <http://localhost:8420>.
@@ -34,7 +54,7 @@ You do not need `npm install`. If macOS blocks `Start.command` because it was do
 
 ### Mac app for the Dock
 
-Double-click `Create Mac app.command`. It creates **Zebra Labels** in the Applications folder of your user account; drag it to the Dock.
+Double-click `Create Mac app.command`. It creates **Etichettando** in the Applications folder of your user account; drag it to the Dock.
 
 - Click it to start the program and open the editor in your browser. If the editor is already open, it returns to that tab (Safari, Chrome, Brave, Edge, Vivaldi and Opera). macOS asks once for permission to control the browser.
 - Right-click it and choose **Quit** to stop the program.
@@ -139,15 +159,19 @@ If the print comes out upside down relative to the stub, change **Top edge comes
 
 Optional variables: `PORT` sets the port, `ZEBRA_HOST` allows extra host names, separated by commas.
 
-Designs and the printer connection are stored in `dati/`, which git ignores.
+Designs and the printer connection are stored in `dati/`, which git ignores. `ETICHETTANDO_DATI` selects another folder.
 
 ## Compatibility
 
-Developed on a Mac with a Zebra ZM400 (203 dpi). It should work with other 203 or 300 dpi ZPL printers. Starting it on Windows has not been tested yet.
+Developed on a Mac with a Zebra ZM400 (203 dpi). It should work with other 203 or 300 dpi ZPL printers. The Windows and Intel Mac versions have not been tested on real computers yet.
 
 Always check the extracted data, and make sure barcodes scan before you ship.
 
 ## Development
+
+`npm run installer:mac` creates the `.dmg` in `dist/`, for the architecture of the Node.js in use. It needs the official nodejs.org build, not Homebrew's; `NODE_BIN=/path/to/node` selects another one, such as the x64 build for Intel Macs.
+
+`npm run installer:windows -- node-v…-win-x64.zip` creates the Windows installer from a Mac or Linux. It needs NSIS (`brew install makensis` or `apt install nsis`) and the Windows Node.js zip from nodejs.org.
 
 `npm test` runs the tests. `npm install && npm run vendor` rebuilds the libraries in `public/vendor`. Code comments are in Italian; interface texts are in `public/lingua.js`.
 
