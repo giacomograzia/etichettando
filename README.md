@@ -28,7 +28,7 @@ It was created for the **Zebra ZM400**, shown above.
 
 ### Installer
 
-Download the file for your computer from the [releases page](https://github.com/giacomograzia/etichettando/releases/latest). Node.js is included.
+Download the file for your computer from the [releases page](https://github.com/giacomograzia/etichettando/releases). Node.js is included.
 
 | Computer | File |
 |---|---|

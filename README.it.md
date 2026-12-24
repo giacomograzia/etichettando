@@ -26,7 +26,7 @@ Editor di etichette per stampanti Zebra. Si usa dal browser, funziona senza inte
 
 ### Installer
 
-Scarica il file per il tuo computer dalla [pagina delle release](https://github.com/giacomograzia/etichettando/releases/latest). Node.js è già incluso.
+Scarica il file per il tuo computer dalla [pagina delle release](https://github.com/giacomograzia/etichettando/releases). Node.js è già incluso.
 
 | Computer | File |
 |---|---|
