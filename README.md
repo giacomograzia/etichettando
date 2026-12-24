@@ -1,62 +1,70 @@
-# Zebra etichette
+# Zebra label editor
 
-Editor di etichette per stampanti Zebra. Si usa dal browser, funziona senza internet e invia i comandi ZPL direttamente alla stampante: per le stampanti in rete **non serve alcun driver**.
+[Italiano](README.it.md)
 
-![Editor](docs/schermata.png)
+A label editor for Zebra printers. It runs in your browser, works offline and sends ZPL straight to the printer: network printers **need no driver**.
 
-## Cosa fa
+![Gallery](docs/gallery.png)
 
-- Etichette a mano libera: testi, codici a barre (Code 128), QR, linee, riquadri e immagini.
-- Design salvati, esportabili e importabili come file.
-- Etichette dei corrieri da PDF o immagine, ritagliate e adattate al formato.
-- Talloncino staccabile compilato con i dati letti dal PDF (destinatario, città, ordine, tracking). Se non riconosce nulla, resta vuoto.
-- Formati pronti e personalizzati, con un'etichetta di prova per controllare i bordi.
-- Impostazioni e calibrazione della stampante dall'editor.
+## Features
 
-## Avvio
+- Home gallery with ready-made templates and your saved labels.
+- Free-form editing: text, barcodes (Code 128), QR codes, lines, boxes and images. Double-click to type on the label, right-click to copy, paste, rotate and center.
+- Save designs, and export or import them as files.
+- Carrier labels from a PDF or image, cropped and fitted to your label size.
+- Tear-off stub filled in with data read from the PDF (recipient, city, order, tracking). If nothing is recognized, it stays empty.
+- Preset and custom sizes, with a test label to check the edges.
+- Printer settings and calibration from the editor.
+- English and Italian interface.
 
-1. Installa [Node.js](https://nodejs.org) 18 o successivo.
-2. Scarica questa repo (**Code → Download ZIP**) ed estraila.
-3. Fai doppio clic su `Avvia.command` (Mac) o `Avvia.bat` (Windows). In alternativa, da terminale: `npm start`, poi apri <http://localhost:8420>.
+![Editor](docs/editor.png)
 
-Non serve `npm install`. Se il Mac blocca `Avvia.command` perché scaricato da internet, usa `npm start` oppure autorizzalo in Impostazioni di Sistema → Privacy e sicurezza.
+## Getting started
 
-## Collegare la stampante
+1. Install [Node.js](https://nodejs.org) 18 or later.
+2. Download this repository (**Code → Download ZIP**) and unzip it.
+3. Double-click `Start.command` (Mac) or `Start.bat` (Windows). Or, from a terminal, run `npm start` and open <http://localhost:8420>.
 
-Nel riquadro **Stampante** scegli:
+You do not need `npm install`. If macOS blocks `Start.command` because it was downloaded, use `npm start` or allow it in System Settings → Privacy & Security.
 
-- **In rete:** indirizzo IP e porta, di solito `9100`. Vale per le Zebra con scheda di rete, per i print server e per i router che condividono una stampante USB sulla porta 9100 (in quel caso l'indirizzo è quello del router).
-- **Installata su questo computer** (Mac e Linux): usa una stampante USB già aggiunta al sistema.
+## Connecting the printer
 
-Su Windows, per una stampante collegata via USB, usa **Stampa dal browser, con il driver installato**. Calibrazione e impostazioni dall'editor richiedono invece il collegamento in rete.
+Open a label and, in the **Printer** panel, choose:
 
-## Rotolo nuovo o formato diverso
+- **Network:** IP address and port, usually `9100`. This covers Zebra printers with a network card, print servers, and routers that share a USB printer on port 9100 (use the router's address).
+- **Installed on this computer** (Mac and Linux): a USB printer already added to the system.
 
-1. Scegli il formato.
-2. In **Stampante** premi **Invia impostazioni**. Sostituisce quelle salvate nella stampante e disattiva l'avanzamento automatico all'accensione e alla chiusura della testina.
-3. Premi **Calibra rotolo**: escono alcune etichette vuote.
-4. Premi **Stampa etichetta di prova**: la cornice deve essere intera.
+On Windows, for a USB printer, use **Print from the browser with the installed driver**. Calibration and settings from the editor need a network connection to the printer.
 
-**Con o senza ribbon?** Gratta l'etichetta con un'unghia. Se resta un segno scuro è termica diretta: usa **Senza ribbon** e togli il nastro.
+## New roll or different size
 
-Se la stampa esce capovolta rispetto al talloncino, cambia **Esce per primo il lato alto**.
+1. Choose the size.
+2. In **Printer**, click **Send settings**. This replaces the settings saved in the printer and turns off automatic feeding at power-up and when the printhead closes.
+3. Click **Calibrate roll**: a few blank labels come out.
+4. Click **Print test label**: the frame should be complete.
 
-## Usarlo da più computer
+**Ribbon or no ribbon?** Scratch the label with a fingernail. If it leaves a dark mark, it is direct thermal: choose **No ribbon** and remove the ribbon.
 
-`npm start -- --rete` rende l'editor raggiungibile dagli altri computer della rete locale. Chi lo apre può stampare e modificare o eliminare i design, perché **non c'è una password**: usalo solo su una rete fidata, o dietro una VPN, e non esporre su internet né l'editor né la porta 9100. Il collegamento alla stampante si cambia solo dal computer su cui gira il programma.
+If the print comes out upside down relative to the stub, change **Top edge comes out first**.
 
-Variabili facoltative: `PORT` per la porta, `ZEBRA_HOST` per ammettere altri nomi host, separati da virgola.
+## Using it from several computers
 
-Design e collegamento stanno nella cartella `dati/`, esclusa da git.
+`npm start -- --lan` makes the editor reachable from other computers on your local network. Anyone who opens it can print and can change or delete designs, because **there is no password**: use it only on a trusted network or behind a VPN, and never expose the editor or port 9100 to the internet. The printer connection can only be changed on the computer running the program.
 
-## Compatibilità
+Optional variables: `PORT` sets the port, `ZEBRA_HOST` allows extra host names, separated by commas.
 
-Provato su Mac con una Zebra ZM400 (203 dpi). Dovrebbe funzionare con le altre stampanti ZPL a 203 o 300 dpi. L'avvio su Windows non è ancora stato provato.
+Designs and the printer connection are stored in `dati/`, which git ignores.
 
-Controlla sempre i dati estratti dai PDF e verifica che i codici a barre si leggano prima di spedire.
+## Compatibility
 
-## Sviluppo
+Developed on a Mac with a Zebra ZM400 (203 dpi). It should work with other 203 or 300 dpi ZPL printers. Starting it on Windows has not been tested yet.
 
-`npm test` esegue i test. `npm install && npm run vendor` ricrea le librerie in `public/vendor`.
+Always check data extracted from PDFs, and make sure barcodes scan before you ship.
 
-Licenza MIT. Le librerie incluse mantengono le proprie licenze: vedi `public/vendor/LICENZE.txt`.
+## Development
+
+`npm test` runs the tests. `npm install && npm run vendor` rebuilds the libraries in `public/vendor`. Code comments are in Italian; interface texts are in `public/lingua.js`.
+
+MIT license. Bundled libraries keep their own licenses: see `public/vendor/LICENZE.txt`.
+
+This is an independent project, not affiliated with Zebra Technologies.

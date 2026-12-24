@@ -1,101 +1,105 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zebra etichette</title>
+<title>Zebra labels</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="stile.css">
 </head>
 <body>
+<!-- I testi arrivano da lingua.js: data-i per il contenuto, data-ia per gli attributi. -->
 <header>
-  <h1>Zebra etichette</h1>
-  <div class="gruppo">
-    <label class="vis">Design salvati<select id="salvati"></select></label>
-    <label class="vis">Nome del design<input type="text" id="nome" maxlength="100" placeholder="Nome del design"></label>
-    <button id="salva">Salva</button>
-    <button id="copia">Salva come nuovo</button>
-    <button id="elimina">Elimina</button>
+  <h1 data-i="titolo" class="solo-home"></h1>
+  <button id="home" class="solo-editor" data-i="home"></button>
+  <div class="gruppo solo-editor">
+    <input type="text" id="nome" maxlength="100" data-ia="placeholder:nome;aria-label:nome">
+    <button id="salva" data-i="salva"></button>
+    <button id="copia" data-i="salvaNuovo"></button>
+    <button id="esporta" data-i="esporta"></button>
   </div>
-  <div class="gruppo">
-    <button id="esporta">Esporta file</button>
-    <button id="importa">Importa file</button>
-    <input type="file" id="fileDesign" accept="application/json,.json" hidden>
-  </div>
+  <select id="lingua" data-ia="aria-label:lingua"><option value="it">Italiano</option><option value="en">English</option></select>
 </header>
 
-<main>
-  <section aria-label="Contenuto">
-    <div class="riquadro">
-      <h2>Nuova etichetta</h2>
-      <div class="pulsanti" id="modelli"></div>
-      <button id="apriPdf" class="largo">Da PDF del corriere…</button>
-      <input type="file" id="filePdf" accept="application/pdf,image/*" hidden>
-    </div>
-    <div class="riquadro">
-      <h2>Aggiungi</h2>
+<main id="galleria" class="solo-home">
+  <div class="testata"><h2 data-i="nuova"></h2><label class="inriga" data-i="rotolo"><select id="rotolo"></select></label></div>
+  <div class="mattonelle" id="modelli"></div>
+  <div class="testata"><h2 data-i="mie"></h2><button id="importa" data-i="importa"></button></div>
+  <p id="esitoHome" class="errore" role="status"></p>
+  <div class="mattonelle" id="salvati"></div>
+  <p id="nessuna" class="nota" data-i="nessuna" hidden></p>
+</main>
+
+<main id="editor" class="solo-editor">
+  <section>
+    <div class="scheda">
+      <h2 data-i="aggiungi"></h2>
       <div class="pulsanti" id="aggiungi">
-        <button data-t="testo">Testo</button><button data-t="barre">Codice a barre</button><button data-t="qr">QR</button><button data-t="riga">Linea</button><button data-t="riquadro">Riquadro</button><button data-t="img">Immagine</button>
+        <button data-t="testo" data-i="testo"></button><button data-t="barre" data-i="barre"></button><button data-t="qr" data-i="qr"></button><button data-t="riga" data-i="riga"></button><button data-t="riquadro" data-i="riquadro"></button><button id="apriImg" data-i="img"></button>
       </div>
-      <input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp" hidden>
     </div>
-    <div class="riquadro" id="boxCampi"><h2>Contenuti</h2><div id="campi"></div></div>
+    <div class="scheda" id="boxCampi"><h2 data-i="contenuti"></h2><div id="campi"></div></div>
   </section>
 
-  <section class="centro" aria-label="Anteprima">
+  <section class="centro">
     <div class="pulsanti">
-      <button id="annulla" title="Cmd/Ctrl + Z">Annulla</button><button id="ripeti">Ripeti</button>
-      <label class="copie">Copie <input type="number" id="copie" min="1" max="500" value="1"></label>
-      <button id="stampa" class="primo">Stampa</button>
+      <button id="annulla" data-i="annulla"></button><button id="ripeti" data-i="ripeti"></button>
+      <label class="inriga copie" data-i="copie"><input type="number" id="copie" min="1" max="500" value="1"></label>
+      <button id="stampa" class="primo" data-i="stampa"></button>
     </div>
-    <div id="foglio" tabindex="0" aria-label="Etichetta: usa le frecce per spostare l'elemento selezionato"><canvas id="tela"></canvas><svg id="taglio" aria-hidden="true"><path fill="none"/></svg><div id="sopra"></div></div>
+    <div id="foglio" tabindex="0" data-ia="aria-label:foglio"><canvas id="tela"></canvas><svg id="taglio" aria-hidden="true"><path fill="none"/></svg><div id="sopra"></div></div>
+    <p class="nota" data-i="aiuto"></p>
     <p id="esito" role="status"></p>
     <ul id="avvisi"></ul>
-    <button id="browser" class="link">Stampa dal browser, con il driver installato</button>
+    <button id="browser" class="link" data-i="browser"></button>
   </section>
 
-  <section aria-label="Proprietà e stampante">
-    <div class="riquadro"><h2>Elemento selezionato</h2><div id="prop"></div></div>
-    <details class="riquadro" open><summary>Formato</summary>
-      <label>Formato<select id="formati"></select></label>
+  <section>
+    <div class="scheda"><h2 data-i="selezionato"></h2><div id="prop"></div></div>
+    <details class="scheda" open><summary data-i="formato"></summary>
+      <label data-i="formato"><select id="formati"></select></label>
       <div class="due">
-        <label>Larghezza (mm)<input type="number" data-f="w" min="10" max="170" step="0.5"></label>
-        <label>Altezza (mm)<input type="number" data-f="h" min="10" max="500" step="0.5"></label>
-        <label>Talloncino in alto (mm)<input type="number" data-f="taglio" min="0" step="0.5"></label>
+        <label data-i="larghezza"><input type="number" data-f="w" min="10" max="170" step="0.5"></label>
+        <label data-i="altezza"><input type="number" data-f="h" min="10" max="500" step="0.5"></label>
+        <label data-i="tall"><input type="number" data-f="taglio" min="0" step="0.5"></label>
       </div>
-      <label class="spunta"><input type="checkbox" data-f="inverti"> Esce per primo il lato alto</label>
-      <button id="provaFormato">Stampa etichetta di prova</button>
+      <label class="spunta" data-i="inverti"><input type="checkbox" data-f="inverti"></label>
+      <button id="provaFormato" data-i="provaF"></button>
     </details>
-    <details class="riquadro" id="boxStampante"><summary>Stampante</summary>
+    <details class="scheda" id="boxStampante"><summary data-i="stampante"></summary>
       <div id="collegamento">
-        <label>Collegamento<select id="pTipo"><option value="rete">In rete (indirizzo IP)</option><option value="cups">Installata su questo computer</option></select></label>
-        <div class="due" id="pRete"><label>Indirizzo<input type="text" id="pHost" placeholder="192.168.1.50" autocomplete="off"></label><label>Porta<input type="number" id="pPorta" value="9100" min="1" max="65535"></label></div>
-        <label id="pCups" hidden>Stampante<select id="pCoda"></select></label>
-        <button id="pSalva">Salva collegamento</button>
+        <label data-i="collegamento"><select id="pTipo"><option value="rete" data-i="rete"></option><option value="cups" data-i="cups"></option></select></label>
+        <div class="due" id="pRete"><label data-i="indirizzo"><input type="text" id="pHost" placeholder="192.168.1.50" autocomplete="off"></label><label data-i="porta"><input type="number" id="pPorta" value="9100" min="1" max="65535"></label></div>
+        <label id="pCups" data-i="stampante" hidden><select id="pCoda"></select></label>
+        <button id="pSalva" data-i="salvaColl"></button>
       </div>
-      <p class="nota" id="pRemoto" hidden>Il collegamento si cambia solo dal computer su cui gira il programma.</p>
+      <p class="nota" id="pRemoto" data-i="remoto" hidden></p>
       <hr>
       <div class="due">
-        <label>Risoluzione<select data-s="dpmm"><option value="8">203 dpi</option><option value="12">300 dpi</option></select></label>
-        <label>Stampa<select data-s="materiale"><option value="diretto">Senza ribbon</option><option value="ribbon">Con ribbon</option></select></label>
-        <label>Rotolo<select data-s="sensore"><option value="spazio">Etichette separate</option><option value="tacca">Tacca nera sul retro</option><option value="continuo">Continuo</option></select></label>
-        <label>Scurezza (0–30)<input type="number" data-s="scurezza" min="0" max="30"></label>
-        <label>Velocità (pollici/s)<input type="number" data-s="velocita" min="2" max="6"></label>
+        <label data-i="risoluzione"><select data-s="dpmm"><option value="8">203 dpi</option><option value="12">300 dpi</option></select></label>
+        <label data-i="tipoStampa"><select data-s="materiale"><option value="diretto" data-i="diretto"></option><option value="ribbon" data-i="ribbon"></option></select></label>
+        <label data-i="rot"><select data-s="sensore"><option value="spazio" data-i="spazio"></option><option value="tacca" data-i="tacca"></option><option value="continuo" data-i="continuo"></option></select></label>
+        <label data-i="scurezza"><input type="number" data-s="scurezza" min="0" max="30"></label>
+        <label data-i="velocita"><input type="number" data-s="velocita" min="2" max="6"></label>
       </div>
-      <div class="pulsanti"><button id="configura">Invia impostazioni</button><button id="calibra">Calibra rotolo</button></div>
-      <p class="nota">Con un rotolo nuovo: scegli il formato, invia le impostazioni, poi calibra. La calibrazione fa uscire alcune etichette vuote.</p>
+      <div class="pulsanti"><button id="configura" data-i="configura"></button><button id="calibra" data-i="calibra"></button></div>
+      <p class="nota" data-i="notaRotolo"></p>
     </details>
   </section>
 </main>
 
+<input type="file" id="fileDesign" accept="application/json,.json" hidden>
+<input type="file" id="filePdf" accept="application/pdf,image/*" hidden>
+<input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp" hidden>
+
 <dialog id="corriere">
-  <h2>Etichetta del corriere</h2>
-  <p class="nota">Il rettangolo rosso è la parte che verrà stampata. Per cambiarla, trascina sopra l'etichetta.</p>
-  <div class="pulsanti"><button id="cRuota">Ruota</button><button id="cAuto">Ritaglio automatico</button><span id="cPagine" hidden><button id="cPrec">Precedente</button> <span id="cNum"></span> <button id="cSucc">Successiva</button></span></div>
+  <h2 data-i="corriere"></h2>
+  <p class="nota" data-i="cNota"></p>
+  <div class="pulsanti"><button id="cRuota" data-i="cRuota"></button><button id="cAuto" data-i="cAuto"></button><span id="cPagine" hidden><button id="cPrec" data-i="prec"></button> <span id="cNum"></span> <button id="cSucc" data-i="succ"></button></span></div>
   <canvas id="cTela"></canvas>
-  <label class="spunta"><input type="checkbox" id="cDati" checked> Compila il talloncino con i dati letti dal file</label>
+  <label class="spunta" data-i="cDati"><input type="checkbox" id="cDati" checked></label>
   <p id="cErrore" class="errore" role="alert"></p>
-  <div class="pulsanti fine"><button id="cAnnulla">Annulla</button><button id="cUsa" class="primo">Usa questa etichetta</button></div>
+  <div class="pulsanti fine"><button id="cAnnulla" data-i="cAnnulla"></button><button id="cUsa" class="primo" data-i="cUsa"></button></div>
 </dialog>
 <img id="perStampa" alt="">
 <script type="module" src="app.js"></script>

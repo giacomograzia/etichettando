@@ -1,10 +1,12 @@
 // Formati, modelli e struttura dei design. Tutte le misure sono in millimetri.
+import { t } from './lingua.js';
+
 export const FORMATI = [
-  { nome: 'Spedizione con talloncino 102 × 173', w: 102, h: 173, taglio: 18, inverti: true },
-  { nome: 'Spedizione 102 × 152', w: 102, h: 152, taglio: 0, inverti: false },
-  { nome: 'Quadrata 100 × 100', w: 100, h: 100, taglio: 0, inverti: false },
-  { nome: 'Media 100 × 50', w: 100, h: 50, taglio: 0, inverti: false },
-  { nome: 'Piccola 57 × 32', w: 57, h: 32, taglio: 0, inverti: false },
+  { nome: 'f_tall', w: 102, h: 173, taglio: 18, inverti: true },
+  { nome: 'f_sped', w: 102, h: 152, taglio: 0, inverti: false },
+  { nome: 'f_quad', w: 100, h: 100, taglio: 0, inverti: false },
+  { nome: 'f_media', w: 100, h: 50, taglio: 0, inverti: false },
+  { nome: 'f_picc', w: 57, h: 32, taglio: 0, inverti: false },
 ];
 // Il taglio reale scende un po' al centro: sotto il talloncino si riparte 5 mm più in basso.
 export const inizio = f => f.taglio ? f.taglio + 5 : 2;
@@ -26,7 +28,7 @@ const num = (v, a, b, d) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) :
 const str = (v, n = 2000) => String(v ?? '').slice(0, n);
 // Ricostruisce un design da un file esterno tenendo solo i valori conosciuti.
 export function pulisci(d) {
-  if (!d || !Array.isArray(d.elementi) || !d.formato) throw new Error('Questo file non contiene un design.');
+  if (!d || !Array.isArray(d.elementi) || !d.formato) throw new Error(t('designNo'));
   const f = d.formato, h = num(f.h, 10, 500, 100);
   return {
     nome: str(d.nome, 100),
@@ -47,7 +49,7 @@ export function pulisci(d) {
 export function talloncino(f, { nome = '', citta = '', ordine = '', tracking = '' }) {
   if (!f.taglio) return [];
   const barre = !!tracking && f.taglio >= 14 && f.w >= 90, largo = f.w - 8 - (barre ? 52 : 0), el = [];
-  const voci = [[nome, 'Destinatario', { grassetto: true }], [citta, 'Città', {}], [ordine, 'Ordine', { prefisso: 'Ordine: ' }], [barre ? '' : tracking, 'Tracking', {}]].filter(v => v[0]);
+  const voci = [[nome, t('c_dest'), { grassetto: true }], [citta, t('c_citta'), {}], [ordine, t('c_ordine'), { prefisso: t('c_ordine') + ': ' }], [barre ? '' : tracking, 'Tracking', {}]].filter(v => v[0]);
   const passo = Math.min(5, (f.taglio - 4) / Math.max(1, voci.length));
   voci.forEach(([testo, campo, altro], i) => el.push(nuovo('testo', { x: 4, y: 3 + i * passo, w: largo, h: passo, corpo: Math.min(3.6, passo * .78), testo, campo, ...altro })));
   if (barre) el.push(nuovo('barre', { x: f.w - 54, y: 3, w: 50, h: f.taglio - 5, testo: tracking, campo: 'Tracking' }));
@@ -55,27 +57,52 @@ export function talloncino(f, { nome = '', citta = '', ordine = '', tracking = '
 }
 
 function spedizione(f) {
-  const y = inizio(f), W = f.w - 6, H = f.h - y - 3, a = y + H * .14, b = y + H * .56, c = y + H * .77;
-  const t = (testo, campo, yy, h, corpo, altro) => nuovo('testo', { x: 6, y: yy, w: W - 6, h, corpo, testo, campo, ...altro });
+  const y = inizio(f), W = f.w - 6, H = f.h - y - 3, a = y + H * .14, b = y + H * .56, c = y + H * .77, lato = Math.min(c - b - 4, 30);
+  const T = (testo, campo, yy, h, corpo, altro) => nuovo('testo', { x: 6, y: yy, w: W - 6, h, corpo, testo, campo, ...altro });
   return [
-    ...talloncino(f, { nome: 'Mario Esempio', ordine: 'TEST-0001', tracking: 'TEST0001' }),
+    ...talloncino(f, { nome: t('x_nome'), ordine: 'TEST-0001', tracking: 'TEST0001' }),
     nuovo('riquadro', { x: 3, y, w: W, h: H }),
     ...[a, b, c].map(yy => nuovo('riga', { x: 3, y: yy, w: W })),
-    t('Negozio di Prova\nVia Inventata 1, 00000 Esempio', 'Mittente', y + 2, a - y - 3, 3.8, { prefisso: '' }),
-    t('DESTINATARIO', '', a + 2, 5, 3, { grassetto: true }),
-    t('Mario Esempio', 'Destinatario', a + 7, 9, 7, { grassetto: true }),
-    t('Via di Prova 123\n00000 Cittaprova (XX)', 'Indirizzo', a + 17, b - a - 18, 5.4),
-    nuovo('testo', { x: 6, y: b + 2, w: W - 36, h: c - b - 3, corpo: 4.2, testo: 'Peso: 1,0 kg\nColli: 1 di 1', campo: 'Note' }),
-    nuovo('qr', { x: f.w - 6 - (c - b - 4), y: b + 2, w: c - b - 4, h: c - b - 4, testo: 'TEST-0001', campo: 'QR' }),
+    T(t('x_mitt'), t('c_mitt'), y + 2, a - y - 3, 3.8),
+    T(t('x_dest'), '', a + 2, 5, 3, { grassetto: true }),
+    T(t('x_nome'), t('c_dest'), a + 7, 9, 7, { grassetto: true }),
+    T(t('x_ind'), t('c_ind'), a + 17, b - a - 18, 5.4),
+    T(t('x_note'), t('c_note'), b + 2, c - b - 3, 4.2, { w: W - 8 - lato }),
+    nuovo('qr', { x: f.w - 6 - lato, y: b + 2, w: lato, h: lato, testo: 'TEST-0001', campo: 'QR' }),
     nuovo('barre', { x: 8, y: c + 3, w: f.w - 16, h: y + H - c - 5, testo: 'TEST0001', campo: 'Tracking' }),
   ];
 }
+// I modelli semplici si adattano allo spazio disponibile sotto l'eventuale talloncino.
+const spazio = f => { const y = inizio(f); return { y, W: f.w - 6, H: f.h - y - 2 } };
 function prodotto(f) {
-  const k = Math.min(1.6, f.h / 32), y = f.taglio ? inizio(f) : 1.5;
+  const { y, W, H } = spazio(f), k = Math.min(2.2, H / 28, W / 51), y0 = y + (H - 28 * k) / 2;
   return [
-    nuovo('testo', { x: 3, y, w: f.w - 6, h: 6 * k, corpo: 4.2 * k, grassetto: true, testo: 'Nome prodotto', campo: 'Prodotto', allinea: 'center' }),
-    nuovo('testo', { x: 3, y: y + 6 * k, w: f.w - 6, h: 9 * k, corpo: 7 * k, grassetto: true, testo: '€ 9,90', campo: 'Prezzo', allinea: 'center' }),
-    nuovo('barre', { x: 4, y: y + 16 * k, w: f.w - 8, h: 12 * k, testo: '12345678', campo: 'Codice' }),
+    nuovo('testo', { x: 3, y: y0, w: W, h: 6 * k, corpo: 4.2 * k, grassetto: true, testo: t('x_prod'), campo: t('c_prod'), allinea: 'center' }),
+    nuovo('testo', { x: 3, y: y0 + 6 * k, w: W, h: 9 * k, corpo: 7 * k, grassetto: true, testo: t('x_prezzo'), campo: t('c_prezzo'), allinea: 'center' }),
+    nuovo('barre', { x: 3, y: y0 + 16 * k, w: W, h: 12 * k, testo: '12345678', campo: t('c_codice') }),
+  ];
+}
+function indirizzo(f) {
+  const { y, W, H } = spazio(f), k = Math.min(2, H / 28, W / 51), y0 = y + (H - 26 * k) / 2;
+  return [
+    nuovo('testo', { x: 3, y: y0, w: W, h: 8 * k, corpo: 5.6 * k, grassetto: true, testo: t('x_nome'), campo: t('c_dest') }),
+    nuovo('testo', { x: 3, y: y0 + 9 * k, w: W, h: 17 * k, corpo: 4.2 * k, testo: t('x_ind'), campo: t('c_ind') }),
+  ];
+}
+function fragile(f) {
+  const { y, W, H } = spazio(f), k = Math.min(H / 28, W / 51), y0 = y + (H - 22 * k) / 2;
+  return [
+    nuovo('riquadro', { x: 3, y, w: W, h: H, spessore: Math.min(1.5, H / 40) }),
+    nuovo('testo', { x: 5, y: y0, w: W - 4, h: 14 * k, corpo: 10.5 * k, grassetto: true, testo: t('x_fragile'), allinea: 'center' }),
+    nuovo('testo', { x: 5, y: y0 + 14 * k, w: W - 4, h: 7 * k, corpo: 4.2 * k, testo: t('x_cura'), allinea: 'center' }),
+  ];
+}
+function inventario(f) {
+  const { y, W, H } = spazio(f), lato = Math.min(H, W * .42), k = Math.min(2, lato / 21.4), y0 = y + (H - lato) / 2, x = 3 + lato + 3, w = f.w - 3 - x;
+  return [
+    nuovo('qr', { x: 3, y: y0, w: lato, h: lato, testo: 'INV-0001', campo: t('c_codice') }),
+    nuovo('testo', { x, y: y0 + 1, w, h: 11 * k, corpo: 4.2 * k, grassetto: true, testo: t('x_ogg'), campo: t('c_prod') }),
+    nuovo('testo', { x, y: y0 + 13 * k, w, h: 6 * k, corpo: 3.6 * k, testo: 'INV-0001', campo: t('c_codice') }),
   ];
 }
 // Cornice, righello e croce: serve a verificare formato e centratura.
@@ -85,7 +112,15 @@ export function prova(f) {
   for (let y = 10; y < f.h; y += 10) el.push(nuovo('riga', { x: 1, y, w: y % 50 ? 2.5 : 5, h: .25 }));
   el.push(nuovo('riga', { x: f.w / 2 - 5, y: f.h / 2, w: 10, h: .25 }), nuovo('riga', { x: f.w / 2, y: f.h / 2 - 5, w: .25, h: 10 }));
   if (f.taglio) el.push(nuovo('riga', { x: 1, y: f.taglio, w: f.w - 2, h: .25 }));
-  el.push(nuovo('testo', { x: 6, y: f.h / 2 + 6, w: f.w - 12, h: 6, corpo: 3.5, allinea: 'center', testo: `Prova formato ${f.w} × ${f.h} mm` }));
+  el.push(nuovo('testo', { x: 6, y: f.h / 2 + 6, w: f.w - 12, h: 6, corpo: 3.5, allinea: 'center', testo: t('x_prova', f.w, f.h) }));
   return el;
 }
-export const MODELLI = { vuota: { nome: 'Vuota', crea: () => [] }, spedizione: { nome: 'Spedizione', crea: spedizione }, prodotto: { nome: 'Prodotto e prezzo', crea: prodotto } };
+export const MODELLI = [
+  { nome: 'm_vuota', crea: () => [] },
+  { nome: 'm_spedizione', crea: spedizione, adatto: f => f.w >= 90 && f.h - inizio(f) >= 120 },
+  { nome: 'm_indirizzo', crea: indirizzo },
+  { nome: 'm_prodotto', crea: prodotto },
+  { nome: 'm_inventario', crea: inventario },
+  { nome: 'm_fragile', crea: fragile },
+];
+export const nomeFormato = f => { const n = FORMATI.find(x => ['w', 'h', 'taglio', 'inverti'].every(k => x[k] === f[k])); return n ? `${t(n.nome)} ${f.w} × ${f.h}` : t('persN', f.w, f.h) };

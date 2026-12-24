@@ -1,7 +1,7 @@
 {
-  "name": "zebra-etichette",
-  "version": "1.0.0",
-  "description": "Editor di etichette per stampanti Zebra (ZPL), senza driver",
+  "name": "zebra-label-editor",
+  "version": "1.1.0",
+  "description": "Browser-based label editor for Zebra (ZPL) printers, no driver needed",
   "type": "module",
   "license": "MIT",
   "engines": { "node": ">=18" },

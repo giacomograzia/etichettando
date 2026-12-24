@@ -33,7 +33,7 @@ test('server', async t => {
   await t.test('design: salva, elenca, legge, elimina', async () => {
     const id = crypto.randomUUID(), via = '/api/design/' + id;
     await chiama('PUT', via, { nome: 'Prova', elementi: [1] });
-    assert.deepEqual(await (await chiama('GET', '/api/design')).json(), [{ id, nome: 'Prova' }]);
+    const [v] = await (await chiama('GET', '/api/design')).json(); assert.equal(v.id, id); assert.equal(v.nome, 'Prova'); assert.ok(v.modificato > 0);
     assert.deepEqual((await (await chiama('GET', via)).json()).elementi, [1]);
     await chiama('DELETE', via); assert.equal((await chiama('GET', via)).status, 404);
   });

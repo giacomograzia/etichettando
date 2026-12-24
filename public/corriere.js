@@ -2,6 +2,7 @@
 import { pdfjs, zxing } from './vendor/lib.js';
 import { tela } from './disegna.js';
 import { estrai, righe } from './estrai.js';
+import { t } from './lingua.js';
 
 const $ = id => document.getElementById(id);
 let src, pezzi, crop, pdf, pag, giro, turno = 0, fine;
@@ -15,7 +16,7 @@ async function paginaPdf() {
     const m = pdfjs.Util.transform(v.transform, i.transform), h = Math.hypot(m[2], m[3]);
     return { str: i.str, x: m[4], y: m[5], w: i.width * v.scale, h, dritto: m[0] > 0 && Math.abs(m[1]) < Math.abs(m[0]) * .05 };
   }).filter(i => i.dritto && i.h);
-  $('cPagine').hidden = pdf.numPages < 2; $('cNum').textContent = `Pagina ${pag} di ${pdf.numPages}`;
+  $('cPagine').hidden = pdf.numPages < 2; $('cNum').textContent = t('pagina', pag, pdf.numPages);
   imposta(c);
 }
 function imposta(c) { src = c; crop = bordi(); vista(crop) }
@@ -47,7 +48,7 @@ async function carica(f) {
       x.drawImage(b, 0, 0, c.width, c.height); pdf = null; pezzi = []; $('cPagine').hidden = true; imposta(c);
     }
     return true;
-  } catch (e) { console.error(e); throw new Error('Non riesco ad aprire questo file: è danneggiato, protetto da password o in un formato non supportato.') }
+  } catch (e) { console.error(e); throw new Error(t('fileNo')) }
 }
 
 async function codici(c) {
@@ -57,11 +58,11 @@ async function codici(c) {
   // Altri browser: si cerca una fascia alla volta, perché il lettore trova un solo codice per immagine.
   const trovati = new Set(), lettore = new zxing.MultiFormatReader(), hints = new Map([[zxing.DecodeHintType.TRY_HARDER, true]]);
   const k = Math.min(1, 1600 / c.width), alto = Math.round(c.width * k * .35);
-  const [t, x] = tela(c.width * k, c.height * k); x.drawImage(c, 0, 0, t.width, t.height);
-  for (let y = 0; y < t.height; y += Math.round(alto / 2)) {
-    const h = Math.min(alto, t.height - y), a = x.getImageData(0, y, t.width, h).data, l = new Uint8ClampedArray(t.width * h);
+  const [r, x] = tela(c.width * k, c.height * k); x.drawImage(c, 0, 0, r.width, r.height);
+  for (let y = 0; y < r.height; y += Math.round(alto / 2)) {
+    const h = Math.min(alto, r.height - y), a = x.getImageData(0, y, r.width, h).data, l = new Uint8ClampedArray(r.width * h);
     for (let i = 0; i < l.length; i++) l[i] = (a[i * 4] + a[i * 4 + 1] * 2 + a[i * 4 + 2]) >> 2;
-    try { trovati.add(lettore.decode(new zxing.BinaryBitmap(new zxing.HybridBinarizer(new zxing.RGBLuminanceSource(l, t.width, h))), hints).getText()) } catch {}
+    try { trovati.add(lettore.decode(new zxing.BinaryBitmap(new zxing.HybridBinarizer(new zxing.RGBLuminanceSource(l, r.width, h))), hints).getText()) } catch {}
     await new Promise(r => setTimeout(r));
   }
   return [...trovati];
@@ -85,7 +86,7 @@ export async function importa(file) {
   return new Promise(ok => { fine = ok });
 }
 const chiudi = v => { turno++; $('corriere').close(); fine?.(v); fine = null };
-$('cUsa').onclick = async () => { $('cUsa').disabled = true; try { chiudi(await usa()) } catch (e) { console.error(e); errore('Lettura non riuscita.') } finally { $('cUsa').disabled = false } };
+$('cUsa').onclick = async () => { $('cUsa').disabled = true; try { chiudi(await usa()) } catch (e) { console.error(e); errore(t('letturaNo')) } finally { $('cUsa').disabled = false } };
 $('cAnnulla').onclick = () => chiudi(null);
 $('corriere').addEventListener('cancel', e => { e.preventDefault(); chiudi(null) });
 $('cAuto').onclick = () => { crop = bordi(); vista(crop) };
