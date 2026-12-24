@@ -296,10 +296,10 @@ $('lingua').value = lingua();
 $('lingua').onchange = () => { finisci(); cambia($('lingua').value); esito(''); vista === 'home' ? galleria() : vista === 'gruppo' ? gruppo.mostra() : (navigaVoce(), tutto()) };
 
 scegli('importa', 'fileDesign', async f => entra({ ...pulisci(JSON.parse(await f.text())), id: null }, false));
-// Mette sul formato scelto l'etichetta ritagliata, con il talloncino compilato.
+// Mette sul formato scelto l'etichetta ritagliata, centrata nello spazio sotto il talloncino, con il talloncino compilato.
 function componi(r, formato) {
-  const f = formatoDi(formato), y = inizio(f), W = f.w - 4, H = f.h - y - 2, w = Math.min(W, H * r.prop), tall = talloncino(f, r.dati);
-  return { d: { id: null, nome: '', formato: f, elementi: [nuovo('img', { x: (f.w - w) / 2, y, w, h: w / r.prop, src: r.src }), ...tall] }, tall };
+  const f = formatoDi(formato), y = inizio(f), W = f.w - 4, H = f.h - y - 2, w = Math.min(W, H * r.prop), h = w / r.prop, tall = talloncino(f, r.dati);
+  return { d: { id: null, nome: '', formato: f, elementi: [nuovo('img', { x: (f.w - w) / 2, y: y + (H - h) / 2, w, h, src: r.src }), ...tall] }, tall };
 }
 // Un file con una sola pagina si ritaglia e si apre nell'editor; tutto il resto diventa un gruppo.
 async function accogli(file) {
