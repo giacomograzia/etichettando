@@ -6,6 +6,10 @@ Editor di etichette per stampanti Zebra. Si usa dal browser, funziona senza inte
 
 ![Editor](docs/editor.png)
 
+<img src="docs/zebra-zm400.png" alt="Stampante di etichette Zebra ZM400" width="300">
+
+È stato creato per la **Zebra ZM400**, qui sopra.
+
 ## Cosa fa
 
 - Galleria iniziale con i modelli pronti e le etichette salvate.
@@ -16,6 +20,7 @@ Editor di etichette per stampanti Zebra. Si usa dal browser, funziona senza inte
 - Formati pronti e personalizzati, con un'etichetta di prova per controllare i bordi.
 - Impostazioni e calibrazione della stampante dall'editor.
 - Interfaccia in italiano e inglese.
+- App facoltativa per il Dock del Mac.
 
 ## Avvio
 
@@ -24,6 +29,15 @@ Editor di etichette per stampanti Zebra. Si usa dal browser, funziona senza inte
 3. Fai doppio clic su `Start.command` (Mac) o `Start.bat` (Windows). In alternativa, da terminale: `npm start`, poi apri <http://localhost:8420>.
 
 Non serve `npm install`. Se il Mac blocca `Start.command` perché scaricato da internet, usa `npm start` oppure autorizzalo in Impostazioni di Sistema → Privacy e sicurezza.
+
+### App per il Dock del Mac
+
+Fai doppio clic su `Create Mac app.command`. Crea **Zebra Labels** nella cartella Applicazioni del tuo utente; trascinala nel Dock.
+
+- Con un clic avvia il programma e apre l'editor nel browser.
+- Con il tasto destro e **Esci** chiudi il programma.
+- macOS può chiedere l'accesso alla cartella in cui si trova il progetto: serve all'app per avviarsi.
+- Se sposti la cartella del progetto, ricrea l'app.
 
 ## Esempi
 
@@ -63,6 +77,33 @@ Tutto avviene nel browser: l'etichetta non viene caricata da nessuna parte e non
 6. **Corriere.** Circa 100 corrieri vengono riconosciuti dal nome o dalla forma del codice. Se sono più di uno, viene prima quello scritto più grande. La piattaforma di vendita, come Vinted Go, si aggiunge dopo. Per gli altri si cerca un nome in evidenza che contenga una parola come *Express*, *Corriere* o *Logistics*.
 
 Nessun programma può riconoscere tutti i corrieri. Se ne manca uno, scrivilo a mano sul talloncino oppure aggiungi una riga in [`public/vettori.js`](public/vettori.js).
+
+## Formati dei file
+
+| | Formato | Note |
+|---|---|---|
+| Importare l'etichetta di un corriere | PDF, JPG, PNG, WebP | Entra nell'etichetta come immagine; se il PDF ha più pagine, scegli quale usare |
+| Aggiungere un'immagine o un logo | JPG, PNG, WebP | Convertiti in bianco e nero per la stampa |
+| Salvare, esportare e importare i design | JSON (`.json`) | Restano modificabili; le immagini sono incluse nel file |
+| Stampare | ZPL | Inviato alla stampante come immagine, quindi esce come nell'anteprima |
+| Stampare dal browser | Qualsiasi stampante installata | Dalla finestra di stampa puoi anche scegliere **Salva come PDF** |
+
+I design salvati sono file JSON in `dati/design/`. Per farne una copia o spostarli su un altro computer usa **Esporta file** e **Importa file**, oppure copia quella cartella.
+
+I file di ZebraDesigner (`.lbl`, `.nlbl`) e i file `.zpl` non si possono importare.
+
+Un design è un file di testo con le misure in millimetri. `taglio` è l'altezza del talloncino, `inverti` indica che esce per primo il lato alto:
+
+```json
+{
+  "nome": "Esempio",
+  "formato": { "w": 102, "h": 173, "taglio": 18, "inverti": true },
+  "elementi": [
+    { "t": "testo", "x": 6, "y": 30, "w": 60, "h": 8, "corpo": 5, "testo": "Ciao" },
+    { "t": "barre", "x": 6, "y": 45, "w": 80, "h": 20, "testo": "12345678" }
+  ]
+}
+```
 
 ## Collegare la stampante
 

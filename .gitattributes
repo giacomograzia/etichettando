@@ -2,3 +2,4 @@
 *.command text eol=lf
 *.bat text eol=crlf
 public/vendor/** -diff linguist-vendored
+*.sh text eol=lf

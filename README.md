@@ -6,6 +6,10 @@ A label editor for Zebra printers. It runs in your browser, works offline and se
 
 ![Gallery](docs/gallery.png)
 
+<img src="docs/zebra-zm400.png" alt="Zebra ZM400 label printer" width="300">
+
+It was created for the **Zebra ZM400**, shown above.
+
 ## Features
 
 - Home gallery with ready-made templates and your saved labels.
@@ -16,6 +20,7 @@ A label editor for Zebra printers. It runs in your browser, works offline and se
 - Preset and custom sizes, with a test label to check the edges.
 - Printer settings and calibration from the editor.
 - English and Italian interface.
+- Optional Mac app for the Dock.
 
 ![Editor](docs/editor.png)
 
@@ -26,6 +31,15 @@ A label editor for Zebra printers. It runs in your browser, works offline and se
 3. Double-click `Start.command` (Mac) or `Start.bat` (Windows). Or, from a terminal, run `npm start` and open <http://localhost:8420>.
 
 You do not need `npm install`. If macOS blocks `Start.command` because it was downloaded, use `npm start` or allow it in System Settings → Privacy & Security.
+
+### Mac app for the Dock
+
+Double-click `Create Mac app.command`. It creates **Zebra Labels** in the Applications folder of your user account; drag it to the Dock.
+
+- Click it to start the program and open the editor in your browser.
+- Right-click it and choose **Quit** to stop the program.
+- macOS may ask for access to the folder that contains the project: the app needs it to start.
+- If you move the project folder, create the app again.
 
 ## Examples
 
@@ -65,6 +79,33 @@ Everything happens in your browser: the label is never uploaded, and no AI servi
 6. **Carrier.** About 100 carriers are recognized by name or number format. When there are several, the one written largest comes first. The selling platform, such as Vinted Go, is added after it. For any other carrier, the program looks for a prominent name containing a word such as *Express*, *Courier* or *Logistics*.
 
 No program can recognize every carrier. If one is missed, type it on the stub by hand, or add a line to [`public/vettori.js`](public/vettori.js).
+
+## File formats
+
+| | Format | Notes |
+|---|---|---|
+| Import a carrier label | PDF, JPG, PNG, WebP | Added to the label as an image; multi-page PDFs let you choose the page |
+| Add an image or logo | JPG, PNG, WebP | Converted to black and white for printing |
+| Save, export and import designs | JSON (`.json`) | Can be edited again; images are included in the file |
+| Print | ZPL | Sent to the printer as an image, so it prints as shown in the preview |
+| Print from the browser | Any installed printer | You can also choose **Save as PDF** in the print window |
+
+Saved designs are JSON files in `dati/design/`. To back them up or move them to another computer, use **Export file** and **Import file**, or copy that folder.
+
+ZebraDesigner files (`.lbl`, `.nlbl`) and `.zpl` files cannot be imported.
+
+A design file is plain text, with sizes in millimeters. `taglio` is the height of the tear-off stub and `inverti` means the top edge comes out first:
+
+```json
+{
+  "nome": "Example",
+  "formato": { "w": 102, "h": 173, "taglio": 18, "inverti": true },
+  "elementi": [
+    { "t": "testo", "x": 6, "y": 30, "w": 60, "h": 8, "corpo": 5, "testo": "Hello" },
+    { "t": "barre", "x": 6, "y": 45, "w": 80, "h": 20, "testo": "12345678" }
+  ]
+}
+```
 
 ## Connecting the printer
 
