@@ -1,16 +1,15 @@
 #!/bin/zsh
 # Usato dall'app per il Mac. Scrive "attivo" se l'editor risponde già, altrimenti lo avvia e scrive il suo pid.
-# Argomenti: cartella del progetto, percorso di node trovato alla creazione dell'app, porta, pid già avviato dall'app.
-cartella=$1 node=$2 porta=$3 mio=$4
+# Argomenti: cartella del progetto, percorso di node trovato alla creazione dell'app, porta.
+cartella=$1 node=$2 porta=$3
 stato() { curl -fs -m 2 "http://127.0.0.1:$porta/api/stato" 2>/dev/null }
 risponde() { stato | grep -q '"stampante"' }
-if risponde; then
-  stato | grep -q '"aggiornato":true' && { echo attivo; exit 0 }
-  # Il programma è stato aggiornato: si riavvia quello aperto da questa app, mai uno aperto altrove.
-  if [[ -n $mio ]] && ps -p $mio -o command= | grep -q 'server.js'; then kill $mio; sleep .5
-  else echo "An older version is still open. Close its Terminal window, then click this app again.\nÈ ancora aperta una versione precedente. Chiudi la sua finestra del Terminale, poi fai di nuovo clic su questa app." >&2; exit 1; fi
-fi
 [[ -r $cartella/server.js ]] || { echo "Project folder not found. Create the app again.\nCartella del progetto non trovata. Ricrea l'app." >&2; exit 1 }
+/bin/zsh "$cartella/strumenti/mac/libera.sh" "$cartella" $porta
+case $? in
+  1) echo attivo; exit 0 ;;
+  2) echo "Port $porta is used by another program.\nLa porta $porta è usata da un altro programma." >&2; exit 1 ;;
+esac
 if [[ ! -x $node ]]; then
   node=$(PATH="$PATH:/opt/homebrew/bin:/usr/local/bin" command -v node || /bin/zsh -lic 'command -v node' 2>/dev/null | tail -1)
   [[ -x $node ]] || { echo "Node.js is missing: install it from nodejs.org.\nManca Node.js: installalo da nodejs.org." >&2; exit 1 }

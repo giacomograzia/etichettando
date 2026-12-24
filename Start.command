@@ -6,4 +6,5 @@ if ! command -v node >/dev/null; then
   echo "Manca Node.js: installalo da https://nodejs.org e riapri questo file."
   exit 1
 fi
+/bin/zsh strumenti/mac/libera.sh "$PWD" ${PORT:-8420}
 node server.js --open
