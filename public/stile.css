@@ -48,6 +48,7 @@ hr { border: 0; border-top: 1px solid #dfe3e6; margin: 14px 0 }
 #esito:empty { display: none }
 dialog { border: 0; border-radius: 10px; padding: 20px; max-width: 640px } dialog::backdrop { background: #0007 }
 #cTela { display: block; max-width: 100%; max-height: 55vh; margin: 12px auto; border: 1px solid var(--bordo); cursor: crosshair; touch-action: none } .fine { justify-content: flex-end }
+#altrove { max-width: 460px; margin: 18vh auto; padding: 0 20px; text-align: center }
 [hidden] { display: none !important } #perStampa { display: none }
 @media (max-width: 1050px) { #editor { grid-template-columns: 1fr 1fr } .centro { grid-column: 1 / -1; order: -1 } }
 @media print { body { background: #fff } body > :not(#perStampa) { display: none !important } #perStampa { display: block } }

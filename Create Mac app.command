@@ -19,6 +19,7 @@ rm -f "$nuova/Contents/Resources/Assets.car"
 plist="$nuova/Contents/Info.plist"
 plutil -remove CFBundleIconName "$plist" 2>/dev/null || true
 plutil -replace CFBundleIconFile -string applet "$plist"
+plutil -replace NSAppleEventsUsageDescription -string "To return to the editor tab that is already open. / Per tornare alla scheda dell'editor già aperta." "$plist"
 plutil -replace CFBundleIdentifier -string $id "$plist"
 xattr -cr "$nuova"
 codesign --force -s - "$nuova" >/dev/null 2>&1

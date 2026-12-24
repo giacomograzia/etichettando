@@ -34,10 +34,14 @@ Non serve `npm install`. Se il Mac blocca `Start.command` perché scaricato da i
 
 Fai doppio clic su `Create Mac app.command`. Crea **Zebra Labels** nella cartella Applicazioni del tuo utente; trascinala nel Dock.
 
-- Con un clic avvia il programma e apre l'editor nel browser.
+- Con un clic avvia il programma e apre l'editor nel browser. Se l'editor è già aperto, torna a quella scheda (Safari, Chrome, Brave, Edge, Vivaldi e Opera). macOS chiede una volta il permesso di controllare il browser.
 - Con il tasto destro e **Esci** chiudi il programma.
 - macOS può chiedere l'accesso alla cartella in cui si trova il progetto: serve all'app per avviarsi.
 - Se sposti la cartella del progetto, ricrea l'app.
+
+### Un solo programma, una sola scheda
+
+Il programma si apre una volta sola. Se apri l'editor in una seconda scheda dello stesso browser, la nuova prende il posto della vecchia, compreso il lavoro non salvato, e la vecchia viene messa da parte.
 
 ## Esempi
 

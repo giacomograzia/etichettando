@@ -17,7 +17,12 @@ on apri()
 	try
 		set esito to do shell script "/bin/zsh " & quoted form of (POSIX path of (path to resource "avvia.sh")) & " " & quoted form of cartella & " " & quoted form of nodo & " " & porta
 		if esito is not "attivo" then set pid to esito
-		open location "http://localhost:" & porta
+		set indirizzo to "http://localhost:" & porta
+		set scheda to "no"
+		try
+			set scheda to do shell script "/usr/bin/osascript -l JavaScript " & quoted form of (cartella & "/strumenti/mac/scheda.js") & " " & indirizzo
+		end try
+		if scheda is not "trovata" then open location indirizzo
 	on error messaggio
 		activate
 		display alert "Zebra Labels" message messaggio as critical

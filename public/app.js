@@ -226,6 +226,7 @@ async function apriSalvato(id) { entra({ ...pulisci(await api('GET', '/api/desig
 async function mostraHome() { finisci(); vista = document.body.dataset.vista = 'home'; d = { id: null, nome: '', formato: rotolo, elementi: [] }; await galleria() }
 $('home').onclick = () => { if (!lascia()) return; history.pushState(null, '', location.pathname); mostraHome() };
 addEventListener('popstate', async () => {
+  if (vista === 'altrove') return;
   finisci(); if (!lascia()) return history.pushState(null, '', d.id ? '#' + d.id : '#new');
   const id = location.hash.slice(1); vista = 'home';
   try { if (/^[a-f0-9-]{36}$/.test(id)) return await apriSalvato(id) } catch (e) { esito(e.message, true) }
@@ -315,7 +316,35 @@ $('pTipo').onchange = tipo;
 let stampante = null, locale = false, daRiavviare = false;
 azione('pSalva', async () => { stampante = await api('PUT', '/api/stampante', $('pTipo').value === 'rete' ? { tipo: 'rete', host: $('pHost').value.trim(), porta: +$('pPorta').value } : { tipo: 'cups', coda: $('pCoda').value }); esito(t('collOk')) });
 
-addEventListener('beforeunload', e => { if (vista === 'editor' && modificato()) e.preventDefault() });
+addEventListener('beforeunload', e => { if ((vista === 'editor' || vista === 'altrove' && prima === 'editor') && modificato()) e.preventDefault() });
+
+/* ---- Una sola scheda attiva ---- */
+// La scheda aperta per ultima prende il posto delle altre e riceve l'eventuale lavoro non salvato.
+const canale = 'BroadcastChannel' in globalThis ? new BroadcastChannel('zebra-editor') : null;
+let io = '', da = 0, attesa = null, prima = '';
+function prendi() {
+  if (!canale) return Promise.resolve(null);
+  io = uuid(); da = Date.now();
+  return new Promise(ok => { const s = setTimeout(() => ok(null), 300); attesa = m => { if (m.lavoro) { clearTimeout(s); canale.postMessage({ t: 'preso', a: m.io }); ok(m.lavoro) } }; canale.postMessage({ t: 'prendo', io, da }) }).finally(() => { attesa = null });
+}
+function cedi(a) {
+  finisci(); if ($('corriere').open) $('cAnnulla').click();
+  const lavoro = vista === 'editor' && modificato() ? { d, salvato } : null; prima = vista; vista = 'altrove';
+  document.body.dataset.vista = 'altrove'; $('altrove').hidden = false; $('altroveNota').textContent = t(lavoro ? 'altroveQui' : 'altroveNota'); document.title = '⏸ ' + t('titolo');
+  canale.postMessage({ t: 'cedo', a, io, lavoro }); if (!lavoro) close();
+}
+if (canale) canale.onmessage = ({ data: m }) => {
+  if (m.t === 'prendo' && vista !== 'altrove' && (m.da > da || m.da === da && m.io > io)) cedi(m.io);
+  if (m.t === 'cedo' && m.a === io) attesa?.(m);
+  if (m.t === 'preso' && m.a === io && vista === 'altrove') { salvato = JSON.stringify({ ...d, id: 0 }); $('altroveNota').textContent = t('altroveNota'); close() } // il browser chiude solo alcune schede
+};
+function ricevi(l) { apri(l.d, false); salvato = l.salvato; history.replaceState(null, '', '#' + (d.id ?? 'new')) }
+$('riprendi').onclick = async () => {
+  const mio = prima === 'editor' && modificato(); if (mio) { io = uuid(); da = Date.now(); canale.postMessage({ t: 'prendo', io, da }) }
+  const l = mio ? null : await prendi(); $('altrove').hidden = true; vista = document.body.dataset.vista = prima; traduci();
+  if (l) ricevi(l); else prima === 'editor' ? tutto() : galleria();
+};
+const inArrivo = prendi();
 addEventListener('resize', () => { finisci(); ridisegna() });
 
 traduci();
@@ -326,6 +355,6 @@ try {
   if (p) { $('pTipo').value = p.tipo; if (p.tipo === 'rete') { $('pHost').value = p.host; $('pPorta').value = p.porta } else $('pCoda').value = p.coda }
   $('collegamento').hidden = !locale; $('pRemoto').hidden = locale; tipo();
 } catch (e) { esito(e.message, true) }
-const richiesto = location.hash.slice(1);
-try { if (!/^[a-f0-9-]{36}$/.test(richiesto)) throw 0; await apriSalvato(richiesto) } catch { history.replaceState(null, '', location.pathname); await mostraHome() }
+const richiesto = location.hash.slice(1), lavoro = await inArrivo;
+if (vista === 'altrove') { /* nel frattempo se n'è aperta un'altra */ } else if (lavoro) ricevi(lavoro); else try { if (!/^[a-f0-9-]{36}$/.test(richiesto)) throw 0; await apriSalvato(richiesto) } catch { history.replaceState(null, '', location.pathname); await mostraHome() }
 if (daRiavviare) esito(t('riavvia'), true);
