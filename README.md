@@ -16,6 +16,8 @@ It was created for the **Zebra ZM400**, shown above.
 - Free-form editing: text, barcodes (Code 128), QR codes, lines, boxes and images. Double-click to type on the label, right-click to copy, paste, rotate and center.
 - Save designs, and export or import them as files.
 - Carrier labels from a PDF, photo or scan, cropped and fitted to your label size.
+- Batches: load many files or multi-page PDFs at once, split sheets that hold several labels, review everything on one screen and print. [How it works](#many-labels-at-once).
+- Print history with the size of each entry, to review and reprint labels.
 - Tear-off stub filled in with data read from the label (carrier, recipient, city, order, tracking). If nothing is recognized, it stays empty. [See the examples](#examples).
 - Preset and custom sizes, with a test label to check the edges.
 - Printer settings and calibration from the editor.
@@ -65,6 +67,22 @@ Double-click `Create Mac app.command`. It creates **Etichettando** in the Applic
 
 Only one copy of the program runs at a time. If you open the editor in a second tab of the same browser, the new tab takes over, unsaved work included, and the old one is set aside.
 
+## Many labels at once
+
+Click **From a carrier PDF** and select several files, or drag them onto the home screen. With several files, or a PDF with several pages, all the labels appear on one screen.
+
+- If each sheet holds several labels, set the columns and rows. Empty spaces are skipped. For a single one-page sheet, click **Several labels on this sheet** in the crop window.
+- Click a label to edit it. The **⋯** menu lets you adjust the crop, duplicate, save or remove it.
+- **Print** sends the selected labels one at a time. If you stop, or the printer does not respond, the ones already sent are marked and deselected: print again to continue.
+
+A batch holds up to 300 labels and stays open until you leave it.
+
+## Print history
+
+Every label you print appears at the bottom of the home screen, with its size on disk. Open an entry to see its labels and reprint one or all of them. Only the printed image is kept, compressed, never the original file. Nothing is deleted automatically: remove single entries, or click **Clear**.
+
+The history contains recipients' names and addresses. It stays on your computer, in `dati/stampe/`, but with `--lan` other computers on the network can see and delete it too.
+
 ## Examples
 
 On the home screen choose **From a carrier PDF**, pick the label you received and click **Use this label**. The editor crops it, fits it to your roll and fills in the tear-off stub. You can then edit everything and print.
@@ -108,7 +126,7 @@ No program can recognize every carrier. If one is missed, type it on the stub by
 
 | | Format | Notes |
 |---|---|---|
-| Import a carrier label | PDF, JPG, PNG, WebP | Added to the label as an image; multi-page PDFs let you choose the page |
+| Import a carrier label | PDF, JPG, PNG, WebP | Added to the label as an image; several files or pages open as a batch |
 | Add an image or logo | JPG, PNG, WebP | Converted to black and white for printing |
 | Save, export and import designs | JSON (`.json`) | Can be edited again; images are included in the file |
 | Print | ZPL | Sent to the printer as an image, so it prints as shown in the preview |
@@ -155,11 +173,11 @@ If the print comes out upside down relative to the stub, change **Top edge comes
 
 ## Using it from several computers
 
-`npm start -- --lan` makes the editor reachable from other computers on your local network. Anyone who opens it can print and can change or delete designs, because **there is no password**: use it only on a trusted network or behind a VPN, and never expose the editor or port 9100 to the internet. The printer connection can only be changed on the computer running the program.
+`npm start -- --lan` makes the editor reachable from other computers on your local network. Anyone who opens it can print, see the print history, and change or delete designs, because **there is no password**: use it only on a trusted network or behind a VPN, and never expose the editor or port 9100 to the internet. The printer connection can only be changed on the computer running the program.
 
 Optional variables: `PORT` sets the port, `ZEBRA_HOST` allows extra host names, separated by commas.
 
-Designs and the printer connection are stored in `dati/`, which git ignores. `ETICHETTANDO_DATI` selects another folder.
+Designs, print history and the printer connection are stored in `dati/`, which git ignores. `ETICHETTANDO_DATI` selects another folder.
 
 ## Compatibility
 

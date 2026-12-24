@@ -6,8 +6,11 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { promisify } from 'node:util';
+import { gunzip, gzip } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { conCopie } from './public/zpl.js';
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
 const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.gz': 'application/octet-stream' };
@@ -15,6 +18,7 @@ const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src '
 // Se il file cambia mentre il programma è aperto, l'interfaccia chiede di riavviarlo.
 const SORGENTE = fileURLToPath(import.meta.url), AVVIATO = readFileSync(SORGENTE, 'utf8');
 const MAX = 25 * 1024 * 1024;
+const ID = /^[a-f0-9-]{36}$/;
 
 // Il codice viene tradotto dall'interfaccia (vedi public/lingua.js).
 class Errore extends Error { constructor(stato, codice, dettaglio = '') { super(codice); Object.assign(this, { stato, codice, dettaglio }) } }
@@ -62,6 +66,8 @@ function hostAmmesso(host = '') {
 }
 const locale = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 
+const numeroCopie = v => { const n = Number(v ?? 1); if (!Number.isInteger(n) || n < 1 || n > 500) throw new Errore(400, 'generico'); return n };
+
 async function corpo(req) {
   const parti = []; let n = 0;
   for await (const p of req) { if ((n += p.length) > MAX) throw new Errore(413, 'grande'); parti.push(p) }
@@ -75,10 +81,36 @@ async function json(req) {
 
 // L'app installata tiene i dati fuori dal programma, così un aggiornamento non li cancella.
 export function creaServer({ dati = process.env.ETICHETTANDO_DATI || path.join(QUI, 'dati') } = {}) {
-  const fConfig = path.join(dati, 'stampante.json'), dDesign = path.join(dati, 'design');
+  const fConfig = path.join(dati, 'stampante.json'), dDesign = path.join(dati, 'design'), dStampe = path.join(dati, 'stampe');
   const leggi = async f => { try { return JSON.parse(await readFile(f, 'utf8')) } catch { return null } };
   const scrivi = async (f, v) => { await mkdir(path.dirname(f), { recursive: true }); const t = `${f}.${randomUUID()}.tmp`; await writeFile(t, JSON.stringify(v)); await rename(t, f) };
   let coda = Promise.resolve(); // una stampa alla volta
+  async function stampa(zpl) {
+    const c = await leggi(fConfig); if (!c) throw new Errore(409, 'nostampante');
+    const invio = coda.then(() => c.tipo === 'rete' ? viaRete(c, zpl) : viaCups(c, zpl));
+    coda = invio.catch(() => {});
+    try { await invio } catch (e) { throw new Errore(502, 'invio', e.message) }
+  }
+
+  // Cronologia: per ogni lavoro un lavoro.json e, per ogni etichetta, solo lo ZPL inviato e compresso.
+  const cartella = id => path.join(dStampe, id), fLavoro = id => path.join(cartella(id), 'lavoro.json'), fZpl = (id, n) => path.join(cartella(id), n + '.zpl.gz');
+  let archivio = Promise.resolve(); // una modifica alla volta
+  const inFila = fn => { const r = archivio.then(fn); archivio = r.catch(() => {}); return r };
+  const registra = (v, copie) => inFila(async () => {
+    const l = await leggi(fLavoro(v.lavoro)) ?? { id: v.lavoro, data: Date.now(), browser: v.invia === false, dpmm: v.dpmm === 12 ? 12 : 8, w: Number(v.w) || 0, h: Number(v.h) || 0, etichette: [] };
+    const gz = await promisify(gzip)(v.zpl, { level: 9 }), n = l.etichette.length;
+    await mkdir(cartella(l.id), { recursive: true }); await writeFile(fZpl(l.id, n), gz);
+    l.etichette.push({ nome: String(v.nome ?? '').slice(0, 100), copie, byte: gz.length }); await scrivi(fLavoro(l.id), l);
+  });
+  async function elencoStampe() {
+    const id = (await readdir(dStampe).catch(() => [])).filter(x => ID.test(x));
+    const tutti = await Promise.all(id.map(async x => { const l = await leggi(fLavoro(x)); return l && { ...l, byte: Buffer.byteLength(JSON.stringify(l)) + l.etichette.reduce((s, e) => s + e.byte, 0) } }));
+    return tutti.filter(Boolean).sort((a, b) => b.data - a.data);
+  }
+  async function stampaSalvata(id, n) {
+    const l = await leggi(fLavoro(id)), e = l?.etichette[n]; if (!e) throw new Errore(404, 'stampa');
+    try { return { ...e, zpl: String(await promisify(gunzip)(await readFile(fZpl(id, n)))) } } catch { throw new Errore(404, 'stampa') }
+  }
 
   async function api(req, url) {
     const via = `${req.method} ${url.pathname}`;
@@ -88,13 +120,28 @@ export function creaServer({ dati = process.env.ETICHETTANDO_DATI || path.join(Q
       const c = await verificaConfig(await json(req)); await scrivi(fConfig, c); return c;
     }
     if (via === 'POST /api/zpl') {
-      const zpl = await corpo(req), c = await leggi(fConfig);
-      if (!zpl.length) throw new Errore(400, 'generico');
-      if (!c) throw new Errore(409, 'nostampante');
-      const invio = coda.then(() => c.tipo === 'rete' ? viaRete(c, zpl) : viaCups(c, zpl));
-      coda = invio.catch(() => {});
-      try { await invio } catch (e) { throw new Errore(502, 'invio', e.message) }
-      return { ok: true };
+      const zpl = await corpo(req); if (!zpl.length) throw new Errore(400, 'generico');
+      await stampa(zpl); return { ok: true };
+    }
+    if (via === 'POST /api/stampa') {
+      const v = await json(req), copie = numeroCopie(v.copie);
+      if (!ID.test(v.lavoro) || typeof v.zpl !== 'string' || !v.zpl.startsWith('^XA')) throw new Errore(400, 'generico');
+      const zpl = v.zpl = conCopie(v.zpl, copie);
+      if (v.invia !== false) await stampa(zpl);
+      // L'etichetta è già uscita: se la cronologia non si salva non è un errore di stampa.
+      return { ok: true, cronologia: await registra(v, copie).then(() => true, e => (console.error(e), false)) };
+    }
+    if (via === 'GET /api/stampe') return elencoStampe();
+    if (via === 'DELETE /api/stampe') { await inFila(() => rm(dStampe, { recursive: true, force: true })); return { ok: true } }
+    const [, lavoro, n, ristampa] = url.pathname.match(/^\/api\/stampe\/([a-f0-9-]{36})(?:\/(\d{1,4})(\/ristampa)?)?$/) ?? [];
+    if (lavoro) {
+      if (req.method === 'DELETE' && !n) { await inFila(() => rm(cartella(lavoro), { recursive: true, force: true })); return { ok: true } }
+      if (req.method === 'GET' && n && !ristampa) return stampaSalvata(lavoro, +n);
+      if (req.method === 'POST' && ristampa) {
+        const e = await stampaSalvata(lavoro, +n); await stampa(conCopie(e.zpl, numeroCopie((await json(req)).copie ?? e.copie)));
+        await inFila(async () => { const l = await leggi(fLavoro(lavoro)); if (l) await scrivi(fLavoro(lavoro), { ...l, ristampa: Date.now() }) }).catch(e => console.error(e));
+        return { ok: true };
+      }
     }
     if (via === 'GET /api/design') {
       const file = await readdir(dDesign).catch(() => []);

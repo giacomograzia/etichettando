@@ -5,27 +5,37 @@ import { estrai, righe } from './estrai.js';
 import { t } from './lingua.js';
 
 const $ = id => document.getElementById(id);
-let src, pezzi, crop, pdf, pag, giro, turno = 0, fine;
+let doc = null, src, pezzi, crop, area, pag, giro, turno = 0, fine;
 
-async function paginaPdf() {
-  const mio = ++turno, p = await pdf.getPage(pag), rotation = (p.rotate + giro) % 360, v1 = p.getViewport({ scale: 1, rotation });
+// Apre un PDF o un'immagine. rendi() disegna una pagina ruotata di giro gradi e ne restituisce anche il testo con le posizioni.
+export async function apriFile(f) {
+  try {
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      const pdf = await pdfjs.getDocument({ data: await f.arrayBuffer(), useSystemFonts: true, isEvalSupported: false }).promise;
+      return { pagine: pdf.numPages, rendi: (n, giro = 0) => paginaPdf(pdf, n, giro), chiudi: () => pdf.destroy() };
+    }
+    const b = await createImageBitmap(f), k = Math.min(1, 5000 / Math.max(b.width, b.height));
+    return { pagine: 1, rendi: async (n, giro = 0) => { const [c, x] = tela(b.width * k, b.height * k); x.drawImage(b, 0, 0, c.width, c.height); return { src: gira(c, (4 - giro / 90) % 4), pezzi: [] } }, chiudi: () => b.close() };
+  } catch (e) { console.error(e); throw new Error(t('fileNo')) }
+}
+async function paginaPdf(pdf, n, giro) {
+  const p = await pdf.getPage(n), rotation = (p.rotate + giro) % 360, v1 = p.getViewport({ scale: 1, rotation });
   const v = p.getViewport({ scale: Math.min(600 / 72, 5000 / Math.max(v1.width, v1.height)), rotation }), [c, x] = tela(v.width, v.height);
   const [testo] = await Promise.all([p.getTextContent(), p.render({ canvasContext: x, viewport: v, intent: 'print' }).promise]);
-  if (mio !== turno) return;
-  pezzi = testo.items.filter(i => i.str.trim()).map(i => {
+  p.cleanup();
+  return { src: c, pezzi: testo.items.filter(i => i.str.trim()).map(i => {
     const m = pdfjs.Util.transform(v.transform, i.transform), h = Math.hypot(m[2], m[3]), g = Math.atan2(m[1], m[0]) * 2 / Math.PI, dir = (Math.round(g) + 4) % 4;
     return { str: i.str, x: m[4], y: m[5], w: i.width * v.scale, h, dir, dritto: Math.abs(g - Math.round(g)) < .05 };
-  }).filter(i => i.dritto && i.h);
-  $('cPagine').hidden = pdf.numPages < 2; $('cNum').textContent = t('pagina', pag, pdf.numPages);
-  imposta(c);
+  }).filter(i => i.dritto && i.h) };
 }
-function imposta(c) { src = c; crop = bordi(); vista(crop) }
-function bordi() {
-  const { width: w, height: h } = src, a = src.getContext('2d').getImageData(0, 0, w, h).data;
+// Rettangolo che contiene tutto ciò che è stampato dentro l'area, oppure null se è vuota.
+export function bordi(src, area = { x: 0, y: 0, w: src.width, h: src.height }) {
+  const { w, h } = area, a = src.getContext('2d').getImageData(area.x, area.y, w, h).data;
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (a[i] + a[i + 1] + a[i + 2] < 600) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y } }
-  return x1 < 0 ? { x: 0, y: 0, w, h } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  return x1 < 0 ? null : { x: area.x + x0, y: area.y + y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
+const auto = () => bordi(src, area) ?? area;
 function vista(r) {
   const s = $('cTela'), k = Math.min(1, 1000 / Math.max(src.width, src.height));
   s.width = src.width * k; s.height = src.height * k;
@@ -33,23 +43,6 @@ function vista(r) {
   x.strokeStyle = '#c62828'; x.lineWidth = 4; x.strokeRect(r.x * k, r.y * k, r.w * k, r.h * k);
 }
 const errore = m => { $('cErrore').textContent = m };
-
-async function carica(f) {
-  const mio = ++turno; errore('');
-  try {
-    giro = 0;
-    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
-      const doc = await pdfjs.getDocument({ data: await f.arrayBuffer(), useSystemFonts: true, isEvalSupported: false }).promise;
-      if (mio !== turno) return false;
-      pdf = doc; pag = 1; await paginaPdf();
-    } else {
-      const b = await createImageBitmap(f); if (mio !== turno) return false;
-      const k = Math.min(1, 5000 / Math.max(b.width, b.height)), [c, x] = tela(b.width * k, b.height * k);
-      x.drawImage(b, 0, 0, c.width, c.height); pdf = null; pezzi = []; $('cPagine').hidden = true; imposta(c);
-    }
-    return true;
-  } catch (e) { console.error(e); throw new Error(t('fileNo')) }
-}
 
 // Lettori: ognuno restituisce i risultati, o niente se il browser non lo permette.
 async function codici(c) {
@@ -135,54 +128,65 @@ function ritagliLoghi(c) {
   });
 }
 
-async function usa() {
+// Ritaglia un'etichetta dalla pagina: immagine per la stampa e testi con le posizioni riferite al ritaglio.
+export function ritaglia(src, pezzi, crop) {
   const k = Math.min(1, 1600 / Math.max(crop.w, crop.h / 1.5)), [c, x] = tela(crop.w * k, crop.h * k);
   x.imageSmoothingQuality = 'high'; x.drawImage(src, crop.x, crop.y, crop.w, crop.h, 0, 0, c.width, c.height);
-  let dati = {};
-  if ($('cDati').checked) {
-    let testi = pezzi.filter(p => p.x >= crop.x - 2 && p.x < crop.x + crop.w && p.y >= crop.y && p.y <= crop.y + crop.h + 2).map(p => ({ ...p, x: (p.x - crop.x) * k, y: (p.y - crop.y) * k, w: p.w * k, h: p.h * k }));
-    const barre = await codici(c), valori = barre.map(b => b.testo); let loghi = [];
-    try {
-      let dritta = c;
-      if (testi.length > 3) {
-        // Il PDF contiene già il testo: si cancellano testo e codici, così all'OCR restano solo i loghi.
-        const [g, y] = tela(c.width, c.height); y.drawImage(c, 0, 0); y.fillStyle = '#fff';
-        for (const b of barre) if (b.width) y.fillRect(b.x - 6, b.y - 6, b.width + 12, b.height + 12);
-        for (const p of testi) { y.save(); y.translate(p.x, p.y); y.rotate(p.dir * Math.PI / 2); y.fillRect(-1, -p.h * .85, p.w + 2, p.h * 1.12); y.restore() }
-        const n = [0, 0, 0, 0]; for (const p of testi) n[p.dir] += p.str.length;
-        dritta = gira(g, n.indexOf(Math.max(...n)));
-      } else testi = await leggi(c, '3'); // foto o scansione: si legge tutto
-      loghi = righe(await leggi(dritta, '11', 0));
-      for (const r of ritagliLoghi(dritta)) loghi.push(...righe(await leggi(r.tela, '11', 0)).map(l => ({ ...l, h: l.h / r.k * .75 })));
-    } catch (e) { console.warn('OCR', e); if (e.message === 'timeout') { ocr = Promise.reject(e); ocr.catch(() => {}) } } // si prosegue senza loghi
-    dati = estrai(righe(testi.map(versoLettura)), valori, loghi);
-  }
-  return { src: c.toDataURL('image/png'), prop: crop.w / crop.h, dati };
+  const testi = pezzi.filter(p => p.x >= crop.x - 2 && p.x < crop.x + crop.w && p.y >= crop.y && p.y <= crop.y + crop.h + 2).map(p => ({ ...p, x: (p.x - crop.x) * k, y: (p.y - crop.y) * k, w: p.w * k, h: p.h * k }));
+  return { tela: c, src: c.toDataURL('image/png'), prop: crop.w / crop.h, testi };
+}
+// Lettura immediata, senza OCR né codici a barre: basta per dare un nome all'etichetta.
+export const datiVeloci = testi => testi.length > 3 ? estrai(righe(testi.map(versoLettura))) : {};
+export async function leggiDati(c, testi) {
+  const barre = await codici(c), valori = barre.map(b => b.testo); let loghi = [];
+  try {
+    let dritta = c;
+    if (testi.length > 3) {
+      // Il PDF contiene già il testo: si cancellano testo e codici, così all'OCR restano solo i loghi.
+      const [g, y] = tela(c.width, c.height); y.drawImage(c, 0, 0); y.fillStyle = '#fff';
+      for (const b of barre) if (b.width) y.fillRect(b.x - 6, b.y - 6, b.width + 12, b.height + 12);
+      for (const p of testi) { y.save(); y.translate(p.x, p.y); y.rotate(p.dir * Math.PI / 2); y.fillRect(-1, -p.h * .85, p.w + 2, p.h * 1.12); y.restore() }
+      const n = [0, 0, 0, 0]; for (const p of testi) n[p.dir] += p.str.length;
+      dritta = gira(g, n.indexOf(Math.max(...n)));
+    } else testi = await leggi(c, '3'); // foto o scansione: si legge tutto
+    loghi = righe(await leggi(dritta, '11', 0));
+    for (const r of ritagliLoghi(dritta)) loghi.push(...righe(await leggi(r.tela, '11', 0)).map(l => ({ ...l, h: l.h / r.k * .75 })));
+  } catch (e) { console.warn('OCR', e); if (e.message === 'timeout') { ocr = Promise.reject(e); ocr.catch(() => {}) } } // si prosegue senza loghi
+  return estrai(righe(testi.map(versoLettura)), valori, loghi);
+}
+export async function telaDa(src) { const i = new Image(); i.src = src; await i.decode(); const [c, x] = tela(i.width, i.height); x.drawImage(i, 0, 0); return c }
+
+async function usa() {
+  const { tela, ...r } = ritaglia(src, pezzi, crop), dove = { pagina: pag, giro, area, crop };
+  return { ...r, ...dove, dati: $('cDati').checked ? await leggiDati(tela, r.testi) : {} };
 }
 
-// Mostra la finestra di ritaglio. Restituisce { src, prop, dati }, oppure null se annullata.
-export async function importa(file) {
-  if (!await carica(file)) return null;
-  $('corriere').showModal(); avviaOcr().catch(() => {});
+async function mostra(nuovoGiro, nuovaArea, nuovoCrop) {
+  const mio = ++turno, r = await doc.rendi(pag, nuovoGiro); if (mio !== turno) return;
+  ({ src, pezzi } = r); giro = nuovoGiro; area = nuovaArea ?? { x: 0, y: 0, w: src.width, h: src.height }; crop = nuovoCrop ?? auto(); vista(crop);
+}
+// Mostra la finestra di ritaglio. Restituisce { src, prop, testi, dati, pagina, giro, area, crop }, { gruppo: true } se il foglio contiene più etichette, oppure null se annullata.
+// Con "voce" (un'etichetta di un gruppo) riparte dal suo ritaglio.
+export async function importa(file, voce) {
+  errore(''); const mio = ++turno, d = await apriFile(file); if (mio !== turno) { d.chiudi(); return null }
+  doc = d; pag = voce?.pagina ?? 1; $('cGruppo').hidden = !!voce;
+  try { await mostra(voce?.giro ?? 0, voce?.area, voce?.crop) } catch (e) { console.error(e); d.chiudi(); throw new Error(t('fileNo')) }
+  $('corriere').showModal(); if ($('cDati').checked) avviaOcr().catch(() => {});
   return new Promise(ok => { fine = ok });
 }
-const chiudi = v => { turno++; $('corriere').close(); fine?.(v); fine = null };
-$('cUsa').onclick = async () => { $('cUsa').disabled = true; $('cUsa').textContent = t('cLeggo'); try { chiudi(await usa()) } catch (e) { console.error(e); errore(t('letturaNo')) } finally { $('cUsa').disabled = false; $('cUsa').textContent = t('cUsa') } };
+const chiudi = v => { turno++; $('corriere').close(); doc?.chiudi(); doc = src = null; fine?.(v); fine = null };
+$('cUsa').onclick = async () => { $('cUsa').disabled = true; $('cUsa').textContent = t('cLeggo'); const mio = turno; try { const r = await usa(); if (mio === turno) chiudi(r) } catch (e) { console.error(e); errore(t('letturaNo')) } finally { $('cUsa').disabled = false; $('cUsa').textContent = t('cUsa') } };
 $('cAnnulla').onclick = () => chiudi(null);
+$('cGruppo').onclick = () => chiudi({ gruppo: true });
 $('corriere').addEventListener('cancel', e => { e.preventDefault(); chiudi(null) });
-$('cAuto').onclick = () => { crop = bordi(); vista(crop) };
-$('cRuota').onclick = () => {
-  if (pdf) { giro = (giro + 90) % 360; return paginaPdf() }
-  const [c, x] = tela(src.height, src.width); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(src, 0, 0); imposta(c);
-};
-$('cPrec').onclick = () => { if (pag > 1) { pag--; paginaPdf() } };
-$('cSucc').onclick = () => { if (pag < pdf.numPages) { pag++; paginaPdf() } };
+$('cAuto').onclick = () => { crop = auto(); vista(crop) };
+$('cRuota').onclick = () => { const a = area; return mostra((giro + 90) % 360, { x: src.height - a.y - a.h, y: a.x, w: a.h, h: a.w }) };
 
 let da = null;
 const T = $('cTela'), q = (v, m) => Math.max(0, Math.min(m, v));
 const punto = e => { const b = T.getBoundingClientRect(); return { x: q((e.clientX - b.left) / b.width * src.width, src.width), y: q((e.clientY - b.top) / b.height * src.height, src.height) } };
-const area = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+const tra = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
 T.onpointerdown = e => { da = punto(e); T.setPointerCapture(e.pointerId) };
-T.onpointermove = e => { if (da) vista(area(da, punto(e))) };
-T.onpointerup = e => { if (!da) return; const r = area(da, punto(e)); da = null; if (r.w > src.width * .05 && r.h > src.height * .05) crop = r; vista(crop) };
+T.onpointermove = e => { if (da) vista(tra(da, punto(e))) };
+T.onpointerup = e => { if (!da) return; const r = tra(da, punto(e)); da = null; if (r.w > src.width * .05 && r.h > src.height * .05) crop = r; vista(crop) };
 T.onpointercancel = () => { da = null; vista(crop) };

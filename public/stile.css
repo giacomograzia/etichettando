@@ -6,11 +6,11 @@ h2, summary { font-size: 14px; font-weight: 600; margin: 0 0 10px }
 summary { cursor: pointer } details:not([open]) summary { margin: 0 }
 header { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; padding: 10px 20px; background: #fff; border-bottom: 1px solid #d5dade }
 .gruppo, .pulsanti { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
-body:not([data-vista=home]) .solo-home, body:not([data-vista=editor]) .solo-editor { display: none !important }
+body:not([data-vista=home]) .solo-home, body:not([data-vista=editor]) .solo-editor, body:not([data-vista=gruppo]) .solo-gruppo, body:not([data-vista=editor], [data-vista=gruppo]) #home { display: none !important }
 #lingua { width: auto; margin: 0 0 0 auto }
 #nome { width: 230px !important; margin: 0 !important }
 #editor { display: grid; grid-template-columns: 270px minmax(320px, 1fr) 290px; gap: 20px; padding: 20px; align-items: start; max-width: 1500px; margin: auto }
-#galleria { max-width: 1200px; margin: auto; padding: 24px 20px 60px }
+#galleria, #gruppo { max-width: 1200px; margin: auto; padding: 24px 20px 60px }
 .testata { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; margin: 0 0 14px } .testata h2 { font-size: 18px; margin: 0 }
 .mattonelle { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 36px }
 .mattonella { position: relative } .mattonella > button:first-child { display: flex; flex-direction: column; width: 100%; padding: 0; border: 1px solid #d5dade; border-radius: 8px; overflow: hidden; text-align: left; background: #fff }
@@ -20,6 +20,12 @@ body:not([data-vista=home]) .solo-home, body:not([data-vista=editor]) .solo-edit
 .didascalia { padding: 9px 12px 10px; width: 100% } .didascalia b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .didascalia span { font-size: 12px; color: var(--tenue) }
 .mattonella:has(.altro) .didascalia { padding-right: 42px }
 .mattonella .altro { position: absolute; right: 6px; bottom: 11px; border: 0; padding: 4px 9px; font-weight: 700; background: none } .mattonella .altro:hover { background: #e9ecef }
+.mattonella .scelta { position: absolute; top: 9px; left: 9px; width: 20px; height: 20px; margin: 0; cursor: pointer }
+.mattonella .fatta { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 10px; background: var(--verde); color: #fff; font-size: 12px; font-weight: 600 }
+.mattonella .didascalia .errore { display: block; color: var(--rosso) } #gStato { margin: 10px 0 0; font-weight: 600 } #gStato:empty, #dStato:empty { display: none } #gruppo .inriga input { width: 60px !important }
+#cronologia .didascalia b { white-space: normal } #cronologia .didascalia span, #dInfo { white-space: pre-line }
+#cronoAltre { margin: -16px 0 36px } #dettaglio { width: min(900px, 94vw); max-width: none } #dVoci { max-height: 55vh; overflow: auto; margin: 12px 0 }
+body.trascina { outline: 4px dashed var(--blu); outline-offset: -10px }
 .menu { position: fixed; z-index: 20; min-width: 210px; padding: 5px; background: #fff; border: 1px solid #c8ced3; border-radius: 8px; box-shadow: 0 6px 24px #0003 }
 .menu button { display: flex; justify-content: space-between; gap: 24px; width: 100%; border: 0; border-radius: 5px; padding: 6px 10px; text-align: left } .menu button:is(:hover, :focus-visible):not(:disabled) { background: #e3edf8; outline: 0 } .menu kbd { font: 12px -apple-system, "Segoe UI", sans-serif; color: var(--tenue) } .menu hr { margin: 5px 0 }
 #scrittura { position: absolute; z-index: 5; margin: 0; padding: 0; border: 0; border-radius: 0; resize: none; overflow: hidden; background: #fff9; color: #000; outline: 2px solid var(--blu); transform-origin: 0 0 } #scrittura.codice { background: #fff; font: 14px Menlo, Consolas, monospace; text-align: center; padding: 5px; height: 30px; white-space: pre }
@@ -51,4 +57,4 @@ dialog { border: 0; border-radius: 10px; padding: 20px; max-width: 640px } dialo
 #altrove { max-width: 460px; margin: 18vh auto; padding: 0 20px; text-align: center }
 [hidden] { display: none !important } #perStampa { display: none }
 @media (max-width: 1050px) { #editor { grid-template-columns: 1fr 1fr } .centro { grid-column: 1 / -1; order: -1 } }
-@media print { body { background: #fff } body > :not(#perStampa) { display: none !important } #perStampa { display: block } }
+@media print { body { background: #fff } body > :not(#perStampa) { display: none !important } #perStampa { display: block } #perStampa img { display: block; width: 100%; break-after: page } #perStampa img:last-child { break-after: auto } }

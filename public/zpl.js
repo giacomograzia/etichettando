@@ -24,6 +24,20 @@ export const etichetta = ({ rgba, w, h, copie = 1, inverti = false }) => {
   return `^XA^PW${w}^LL${h}^LH0,0^PO${inverti ? 'I' : 'N'}^FO0,0${gfa(bytes, bpr)}^FS^PQ${copie}^XZ`;
 };
 
+export const conCopie = (zpl, n) => zpl.replace(/\^PQ\d+/, '^PQ' + n);
+// Il contrario di etichetta(): ricostruisce la bitmap di un'etichetta già stampata.
+export function leggiEtichetta(zpl) {
+  const [, tot, bpr, dati] = zpl.match(/\^GFA,(\d+),\d+,(\d+),([0-9A-F,:]*)\^FS/) ?? [], w = +zpl.match(/\^PW(\d+)/)?.[1], n = bpr * 2;
+  if (!w || !n) throw new Error('ZPL');
+  const bytes = new Uint8Array(+tot); let riga = '', y = 0;
+  for (let i = 0; i < dati.length && y < tot / bpr; y++) {
+    if (dati[i] === ':') i++;
+    else { const v = dati.indexOf(',', i), fine = v < 0 || v > i + n - 1 ? i + n : v; riga = dati.slice(i, fine).padEnd(n, '0'); i = fine + (fine === v ? 1 : 0) }
+    for (let b = 0; b < bpr; b++) bytes[y * bpr + b] = parseInt(riga.substr(b * 2, 2), 16);
+  }
+  return { w, h: tot / bpr, bytes, bpr: +bpr };
+}
+
 const tra = (v, a, b) => Math.min(b, Math.max(a, Math.round(Number(v)) || a));
 // Impostazioni salvate nella stampante; nessun avanzamento automatico all'accensione o alla chiusura della testina.
 export const configura = ({ materiale, sensore, scurezza, velocita, w, h }) =>

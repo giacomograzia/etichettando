@@ -16,6 +16,8 @@ Editor di etichette per stampanti Zebra. Si usa dal browser, funziona senza inte
 - Etichette a mano libera: testi, codici a barre (Code 128), QR, linee, riquadri e immagini. Doppio clic per scrivere sull'etichetta, tasto destro per copiare, incollare, ruotare e centrare.
 - Design salvati, esportabili e importabili come file.
 - Etichette dei corrieri da PDF, foto o scansione, ritagliate e adattate al formato.
+- Gruppi: carica insieme molti file o PDF con più pagine, dividi i fogli che contengono più etichette, controlla tutto in una schermata e stampa. [Come funziona](#molte-etichette-insieme).
+- Cronologia delle stampe con il peso di ogni voce, per rivedere e ristampare le etichette.
 - Talloncino staccabile compilato con i dati letti dall'etichetta (corriere, destinatario, città, ordine, tracking). Se non riconosce nulla, resta vuoto. [Vedi gli esempi](#esempi).
 - Formati pronti e personalizzati, con un'etichetta di prova per controllare i bordi.
 - Impostazioni e calibrazione della stampante dall'editor.
@@ -63,6 +65,22 @@ Fai doppio clic su `Create Mac app.command`. Crea **Etichettando** nella cartell
 
 Il programma si apre una volta sola. Se apri l'editor in una seconda scheda dello stesso browser, la nuova prende il posto della vecchia, compreso il lavoro non salvato, e la vecchia viene messa da parte.
 
+## Molte etichette insieme
+
+Premi **Da PDF del corriere** e seleziona più file, oppure trascinali sulla schermata iniziale. Con più file, o con un PDF di più pagine, tutte le etichette compaiono in una sola schermata.
+
+- Se ogni foglio contiene più etichette, indica colonne e righe. Gli spazi vuoti vengono saltati. Per un singolo foglio di una pagina, premi **Più etichette in questo foglio** nella finestra di ritaglio.
+- Clicca un'etichetta per modificarla. Dal menu **⋯** puoi correggere il ritaglio, duplicarla, salvarla o toglierla.
+- **Stampa** invia le etichette selezionate una alla volta. Se ti fermi, o se la stampante non risponde, quelle già inviate sono segnate e deselezionate: premi di nuovo Stampa per continuare.
+
+Un gruppo contiene al massimo 300 etichette e resta aperto finché non esci.
+
+## Cronologia delle stampe
+
+Ogni etichetta stampata compare in fondo alla schermata iniziale, con lo spazio che occupa su disco. Apri una voce per vedere le sue etichette e ristamparne una o tutte. Si conserva solo l'immagine stampata, compressa, mai il file originale. Niente viene eliminato in automatico: togli le singole voci, oppure premi **Svuota**.
+
+La cronologia contiene nomi e indirizzi dei destinatari. Resta sul tuo computer, in `dati/stampe/`, ma con `--lan` anche gli altri computer della rete possono vederla ed eliminarla.
+
 ## Esempi
 
 Nella schermata iniziale scegli **Da PDF del corriere**, seleziona l'etichetta ricevuta e premi **Usa questa etichetta**. L'editor la ritaglia, la adatta al rotolo e compila il talloncino. Poi puoi modificare tutto e stampare.
@@ -106,7 +124,7 @@ Nessun programma può riconoscere tutti i corrieri. Se ne manca uno, scrivilo a 
 
 | | Formato | Note |
 |---|---|---|
-| Importare l'etichetta di un corriere | PDF, JPG, PNG, WebP | Entra nell'etichetta come immagine; se il PDF ha più pagine, scegli quale usare |
+| Importare l'etichetta di un corriere | PDF, JPG, PNG, WebP | Entra nell'etichetta come immagine; più file o più pagine si aprono come gruppo |
 | Aggiungere un'immagine o un logo | JPG, PNG, WebP | Convertiti in bianco e nero per la stampa |
 | Salvare, esportare e importare i design | JSON (`.json`) | Restano modificabili; le immagini sono incluse nel file |
 | Stampare | ZPL | Inviato alla stampante come immagine, quindi esce come nell'anteprima |
@@ -153,11 +171,11 @@ Se la stampa esce capovolta rispetto al talloncino, cambia **Esce per primo il l
 
 ## Usarlo da più computer
 
-`npm start -- --lan` rende l'editor raggiungibile dagli altri computer della rete locale. Chi lo apre può stampare e modificare o eliminare i design, perché **non c'è una password**: usalo solo su una rete fidata, o dietro una VPN, e non esporre su internet né l'editor né la porta 9100. Il collegamento alla stampante si cambia solo dal computer su cui gira il programma.
+`npm start -- --lan` rende l'editor raggiungibile dagli altri computer della rete locale. Chi lo apre può stampare, vedere la cronologia delle stampe e modificare o eliminare i design, perché **non c'è una password**: usalo solo su una rete fidata, o dietro una VPN, e non esporre su internet né l'editor né la porta 9100. Il collegamento alla stampante si cambia solo dal computer su cui gira il programma.
 
 Variabili facoltative: `PORT` per la porta, `ZEBRA_HOST` per ammettere altri nomi host, separati da virgola.
 
-Design e collegamento stanno nella cartella `dati/`, esclusa da git. `ETICHETTANDO_DATI` permette di scegliere un'altra cartella.
+Design, cronologia delle stampe e collegamento stanno nella cartella `dati/`, esclusa da git. `ETICHETTANDO_DATI` permette di scegliere un'altra cartella.
 
 ## Compatibilità
 

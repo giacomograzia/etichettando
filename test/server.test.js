@@ -4,7 +4,7 @@ import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { cartellaUtente, creaServer } from '../server.js';
 
 const ascolta = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.address().port)));
@@ -37,6 +37,22 @@ test('server', async t => {
     assert.deepEqual((await (await chiama('GET', via)).json()).elementi, [1]);
     await chiama('DELETE', via); assert.equal((await chiama('GET', via)).status, 404);
   });
+  await t.test('cronologia: registra, pesa, ristampa, elimina', async () => {
+    const lavoro = crypto.randomUUID(), zpl = '^XA^PW8^LL1^FO0,0^GFA,1,1,1,FF^FS^PQ1^XZ', prima = ricevuti.length, elenco = async () => (await chiama('GET', '/api/stampe')).json();
+    for (const nome of ['Uno', 'Due']) assert.deepEqual(await (await chiama('POST', '/api/stampa', { lavoro, nome, copie: 3, dpmm: 8, w: 102, h: 173, zpl })).json(), { ok: true, cronologia: true });
+    assert.equal(ricevuti.length, prima + 2); assert.match(ricevuti.at(-1), /\^PQ3\^XZ$/);
+    const [v] = await elenco(), cart = path.join(dati, 'stampe', lavoro), file = await readdir(cart);
+    assert.deepEqual(v.etichette.map(e => [e.nome, e.copie]), [['Uno', 3], ['Due', 3]]); assert.deepEqual(file.sort(), ['0.zpl.gz', '1.zpl.gz', 'lavoro.json']);
+    assert.equal(v.byte, (await Promise.all(file.map(f => stat(path.join(cart, f))))).reduce((n, s) => n + s.size, 0));
+    assert.equal((await (await chiama('GET', `/api/stampe/${lavoro}/1`)).json()).zpl, zpl.replace('PQ1', 'PQ3'));
+    assert.equal((await chiama('POST', `/api/stampe/${lavoro}/0/ristampa`, {})).status, 200); assert.equal(ricevuti.length, prima + 3);
+    assert.equal((await readdir(cart)).length, 3); assert.ok((await elenco())[0].ristampa > 0);
+    await chiama('POST', '/api/stampa', { lavoro: crypto.randomUUID(), copie: 1, invia: false, zpl }); assert.equal(ricevuti.length, prima + 3); assert.equal((await elenco()).length, 2);
+    for (const c of [{ lavoro: '../x', zpl }, { lavoro, zpl: 'x' }, { lavoro, zpl, copie: 0 }, { lavoro, zpl, copie: 501 }]) assert.equal((await chiama('POST', '/api/stampa', c)).status, 400);
+    assert.equal((await chiama('GET', `/api/stampe/${lavoro}/9`)).status, 404); assert.equal((await chiama('DELETE', '/api/stampe', null, 'http://male.example')).status, 403);
+    await chiama('DELETE', '/api/stampe/' + lavoro); assert.equal((await elenco()).length, 1);
+    await chiama('DELETE', '/api/stampe'); assert.deepEqual(await elenco(), []);
+  });
   await t.test('serve solo la cartella public', async () => {
     assert.equal((await fetch(base + '/')).status, 200);
     for (const v of ['/..%2fserver.js', '/%2e%2e/package.json', '/..%2fdati%2fstampante.json', '/%']) assert.ok([400, 404].includes((await fetch(base + v)).status), v);
@@ -50,6 +66,8 @@ test('server', async t => {
   await t.test('stampante spenta: errore chiaro', async () => {
     await new Promise(ok => finta.close(ok));
     assert.equal((await chiama('POST', '/api/zpl', '~JC')).status, 502);
+    assert.equal((await chiama('POST', '/api/stampa', { lavoro: crypto.randomUUID(), zpl: '^XA^PQ1^XZ' })).status, 502);
+    assert.deepEqual(await (await chiama('GET', '/api/stampe')).json(), []); // ciò che non è uscito non va in cronologia
   });
 });
 

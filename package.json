@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/estrai.test.js test/server.test.js test/zpl.test.js",
+    "test": "node --test test/estrai.test.js test/fogli.test.js test/server.test.js test/zpl.test.js",
     "vendor": "node strumenti/vendor.js",
     "installer:mac": "zsh strumenti/mac/installer.sh",
     "installer:windows": "bash strumenti/windows/installer.sh"

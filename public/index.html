@@ -11,7 +11,8 @@
 <!-- I testi arrivano da lingua.js: data-i per il contenuto, data-ia per gli attributi. -->
 <header>
   <h1 data-i="titolo" class="solo-home"></h1>
-  <button id="home" class="solo-editor" data-i="home"></button>
+  <button id="home" data-i="home"></button>
+  <div class="gruppo solo-editor" id="nelGruppo" hidden><button id="vPrec" data-i="prec"></button><span id="vNum"></span><button id="vSucc" data-i="succ"></button></div>
   <div class="gruppo solo-editor">
     <input type="text" id="nome" maxlength="100" data-ia="placeholder:nome;aria-label:nome">
     <button id="salva" data-i="salva"></button>
@@ -28,6 +29,32 @@
   <p id="esitoHome" class="errore" role="status"></p>
   <div class="mattonelle" id="salvati"></div>
   <p id="nessuna" class="nota" data-i="nessuna" hidden></p>
+  <div class="testata"><h2 data-i="cronologia"></h2><div class="gruppo"><span id="cronoTotale" class="nota"></span><button id="cronoSvuota" data-i="cronoSvuota" hidden></button></div></div>
+  <div class="mattonelle" id="cronologia"></div>
+  <button id="cronoAltre" data-i="cronoAltre" hidden></button>
+  <p id="cronoVuota" class="nota" data-i="cronoVuota" hidden></p>
+</main>
+
+<main id="gruppo" class="solo-gruppo">
+  <div class="scheda">
+    <div class="gruppo">
+      <label class="inriga" data-i="formato"><select id="gFormato"></select></label>
+      <label class="inriga" data-i="gColonne"><input type="number" id="gColonne" min="1" max="5" value="1"></label>
+      <label class="inriga" data-i="gRighe"><input type="number" id="gRighe" min="1" max="5" value="1"></label>
+      <button id="gAggiungi" data-i="gAggiungi"></button>
+    </div>
+    <p class="nota" data-i="gNota"></p>
+    <div id="gBoxDati"><label class="spunta" data-i="cDati"><input type="checkbox" id="gDati" checked></label></div>
+    <div class="gruppo">
+      <button id="gTutte" data-i="gTutte"></button><button id="gNessuna" data-i="gNessuna"></button><span id="gConta" class="nota"></span>
+      <label class="inriga copie" data-i="gCopie"><input type="number" id="gCopie" min="1" max="500" value="1"></label>
+      <button id="gFerma" data-i="gFerma" hidden></button><button id="gRileggi" data-i="gRileggi" hidden></button>
+      <button id="gStampa" class="primo"></button>
+    </div>
+    <p id="gStato" role="status"></p>
+    <button id="gBrowser" class="link" data-i="browser"></button>
+  </div>
+  <div class="mattonelle" id="gVoci"></div>
 </main>
 
 <main id="editor" class="solo-editor">
@@ -56,7 +83,7 @@
 
   <section>
     <div class="scheda"><h2 data-i="selezionato"></h2><div id="prop"></div></div>
-    <details class="scheda" open><summary data-i="formato"></summary>
+    <details class="scheda" id="boxFormato" open><summary data-i="formato"></summary>
       <label data-i="formato"><select id="formati"></select></label>
       <div class="due">
         <label data-i="larghezza"><input type="number" data-f="w" min="10" max="170" step="0.5"></label>
@@ -89,20 +116,29 @@
 </main>
 
 <input type="file" id="fileDesign" accept="application/json,.json" hidden>
-<input type="file" id="filePdf" accept="application/pdf,image/*" hidden>
+<input type="file" id="filePdf" accept="application/pdf,image/*" multiple hidden>
+<input type="file" id="fileGruppo" accept="application/pdf,image/*" multiple hidden>
 <input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp" hidden>
 
 <dialog id="corriere">
   <h2 data-i="corriere"></h2>
   <p class="nota" data-i="cNota"></p>
-  <div class="pulsanti"><button id="cRuota" data-i="cRuota"></button><button id="cAuto" data-i="cAuto"></button><span id="cPagine" hidden><button id="cPrec" data-i="prec"></button> <span id="cNum"></span> <button id="cSucc" data-i="succ"></button></span></div>
+  <div class="pulsanti"><button id="cRuota" data-i="cRuota"></button><button id="cAuto" data-i="cAuto"></button><button id="cGruppo" data-i="cGruppo"></button></div>
   <canvas id="cTela"></canvas>
   <label class="spunta" data-i="cDati"><input type="checkbox" id="cDati" checked></label>
   <p id="cErrore" class="errore" role="alert"></p>
   <div class="pulsanti fine"><button id="cAnnulla" data-i="cAnnulla"></button><button id="cUsa" class="primo" data-i="cUsa"></button></div>
 </dialog>
+<dialog id="dettaglio">
+  <h2 id="dTitolo"></h2>
+  <p class="nota" id="dInfo"></p>
+  <p class="nota" data-i="dNota"></p>
+  <div class="mattonelle" id="dVoci"></div>
+  <p id="dStato" role="status"></p>
+  <div class="pulsanti fine"><button id="dChiudi" data-i="chiudi"></button><button id="dFerma" data-i="gFerma" hidden></button><button id="dTutte" class="primo"></button></div>
+</dialog>
 <div id="altrove" hidden><h2 data-i="altrove"></h2><p id="altroveNota"></p><button id="riprendi" class="primo" data-i="riprendi"></button></div>
-<img id="perStampa" alt="">
+<div id="perStampa"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

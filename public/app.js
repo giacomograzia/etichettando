@@ -1,9 +1,11 @@
 import { FORMATI, MODELLI, inizio, nomeFormato, nuovo, prova, pulisci, talloncino, uuid } from './modello.js';
 import { disegna } from './disegna.js';
 import { CALIBRA, configura, etichetta } from './zpl.js';
-import { importa } from './corriere.js';
+import { apriFile, importa } from './corriere.js';
 import { apriMenu } from './menu.js';
-import { cambia, lingua, t, traduci } from './lingua.js';
+import { creaGruppo } from './gruppo.js';
+import { creaCronologia } from './cronologia.js';
+import { cambia, chiavi, lingua, t, traduci } from './lingua.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, attr = {}, ...figli) => { const e = Object.assign(document.createElement(tag), attr); e.append(...figli); return e };
@@ -12,8 +14,8 @@ const formatoDi = ({ w, h, taglio, inverti }) => ({ w, h, taglio, inverti });
 
 let s = { dpmm: 8, materiale: 'diretto', sensore: 'spazio', scurezza: 15, velocita: 2 };
 try { s = { ...s, ...JSON.parse(localStorage.getItem('zebra-stampa') ?? '{}') }; if (s.dpmm !== 12 || !s.testina300) s.dpmm = 8 } catch {} // 300 dpi vale solo se confermato
-let d = { id: null, nome: '', formato: formatoDi(FORMATI[0]), elementi: [] }, scelto = null, salvato = '', ultimo = null, giro = 0;
-let storia = [], pos = -1, vista = 'home', appunti = null, scrivendo = null;
+let d = { id: null, nome: '', formato: formatoDi(FORMATI[0]), elementi: [] }, scelto = null, salvato = '', giro = 0;
+let storia = [], pos = -1, vista = 'home', voce = null, appunti = null, scrivendo = null;
 let rotolo = formatoDi(FORMATI[0]); // formato proposto per le nuove etichette
 try { const f = JSON.parse(localStorage.getItem('zebra-formato')); if (f) rotolo = pulisci({ formato: f, elementi: [] }).formato } catch {}
 
@@ -46,7 +48,7 @@ async function ridisegna() {
     Object.assign(n.style, { left: e.x * scala + 'px', top: e.y * scala + 'px', width: e.w * scala + 'px', height: e.h * scala + 'px' }); return n;
   }));
   const r = await disegna(scrivendo?.t === 'testo' ? { ...d, elementi: d.elementi.filter(e => e !== scrivendo) } : d, s.dpmm); if (mio !== giro) return;
-  const c = $('tela'); c.width = r.canvas.width; c.height = r.canvas.height; c.getContext('2d').drawImage(r.canvas, 0, 0); ultimo = r;
+  const c = $('tela'); c.width = r.canvas.width; c.height = r.canvas.height; c.getContext('2d').drawImage(r.canvas, 0, 0);
   $('avvisi').replaceChildren(...[...new Set(r.avvisi.map(a => a.testo))].map(a => el('li', { textContent: t('attenzione', t(a)) })));
 }
 const trova = id => d.elementi.find(e => e.id === id);
@@ -60,6 +62,7 @@ function bottoni() { $('annulla').disabled = pos <= 0; $('ripeti').disabled = po
 function tutto() { ridisegna(); campi(); proprieta(); formato(); $('nome').value = d.nome; bottoni() }
 function vai(n) { if (!storia[n]) return; pos = n; d = JSON.parse(storia[n]); if (!trova(scelto)) scelto = null; tutto() }
 function apri(nuovoD, pulito = true) { d = nuovoD; scelto = null; storia = []; pos = -1; segna(); salvato = pulito ? JSON.stringify({ ...d, id: 0 }) : ''; vista = document.body.dataset.vista = 'editor'; scrollTo(0, 0); tutto() }
+const haLavoro = (v = vista === 'altrove' ? prima : vista) => v === 'gruppo' || voce ? gruppo.inSospeso() || !!voce && modificato() : v === 'editor' && modificato();
 const lascia = () => vista !== 'editor' || !modificato() || confirm(t('lascia'));
 
 /* ---- Contenuti e proprietà ---- */
@@ -217,21 +220,40 @@ function esporta({ id, modificato, ...dati }) {
   el('a', { href: url, download: (dati.nome.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'label') + '.json' }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 $('esporta').onclick = () => esporta(d);
-const scegli = (bottone, input, fn) => { if (bottone) $(bottone).onclick = () => $(input).click(); $(input).onchange = async () => { const f = $(input).files[0]; $(input).value = ''; if (!f) return; esito(''); try { await fn(f) } catch (e) { esito(e instanceof SyntaxError ? t('designNo') : e.message, true) } } };
+const scegli = (bottone, input, fn) => { if (bottone) $(bottone).onclick = () => $(input).click(); $(input).onchange = async () => { const tutti = [...$(input).files], f = tutti[0]; $(input).value = ''; if (!f) return; esito(''); try { await fn(f, tutti) } catch (e) { esito(e instanceof SyntaxError ? t('designNo') : e.message, true) } } };
 
 /* ---- Galleria ---- */
 // Ogni schermata ha il suo indirizzo, così il tasto Indietro del browser riporta alla galleria.
 function entra(design, pulito) { esito(''); apri(design, pulito); const h = '#' + (design.id ?? 'new'); if (location.hash !== h) history.pushState(null, '', h); if (!stampante && locale) { $('boxStampante').open = true; esito(t('impostaPrima')) } }
 async function apriSalvato(id) { entra({ ...pulisci(await api('GET', '/api/design/' + id)), id }) }
 async function mostraHome() { finisci(); vista = document.body.dataset.vista = 'home'; d = { id: null, nome: '', formato: rotolo, elementi: [] }; await galleria() }
-$('home').onclick = () => { if (!lascia()) return; history.pushState(null, '', location.pathname); mostraHome() };
+$('home').onclick = () => { if (voce) return mostraGruppo(); if (vista === 'gruppo') { if (!lasciaGruppo()) return } else if (!lascia()) return; history.pushState(null, '', location.pathname); mostraHome() };
 addEventListener('popstate', async () => {
   if (vista === 'altrove') return;
-  finisci(); if (!lascia()) return history.pushState(null, '', d.id ? '#' + d.id : '#new');
-  const id = location.hash.slice(1); vista = 'home';
+  const id = location.hash.slice(1); finisci();
+  if (voce || vista === 'gruppo') { if (id === 'group' || !lasciaGruppo()) return mostraGruppo() }
+  else if (!lascia()) return history.pushState(null, '', d.id ? '#' + d.id : '#new');
+  vista = 'home';
   try { if (/^[a-f0-9-]{36}$/.test(id)) return await apriSalvato(id) } catch (e) { esito(e.message, true) }
+  if (id === 'group') history.replaceState(null, '', location.pathname); // gruppo già chiuso
   mostraHome();
 });
+
+/* ---- Gruppo di etichette ---- */
+function navigaVoce() { // comandi dell'editor quando l'etichetta fa parte di un gruppo
+  $('nelGruppo').hidden = !voce; $('boxFormato').hidden = !!voce; $('home').dataset.i = voce ? 'tornaGruppo' : 'home'; $('home').textContent = t($('home').dataset.i);
+  if (!voce) return; const [i, n] = gruppo.posizione(voce); $('vNum').textContent = t('diN', i + 1, n); $('vPrec').disabled = !i; $('vSucc').disabled = i === n - 1;
+}
+function ritira() { if (!voce) return; finisci(); gruppo.riprendi(voce, d); voce = null; navigaVoce() }
+function apriVoce(v) {
+  const dentro = !!voce; ritira(); esito(''); voce = v; gruppo.aperta(v); apri(copiaDi(v.d)); navigaVoce();
+  history[dentro ? 'replaceState' : 'pushState'](null, '', '#new');
+  if (!stampante && locale) { $('boxStampante').open = true; esito(t('impostaPrima')) }
+}
+function mostraGruppo() { ritira(); vista = document.body.dataset.vista = 'gruppo'; if (location.hash !== '#group') history.pushState(null, '', '#group'); scrollTo(0, 0); gruppo.mostra() }
+function lasciaGruppo() { ritira(); if (gruppo.inSospeso() && !confirm(t('gLascia'))) return false; gruppo.chiudi(); return true }
+function apriGruppo(file) { esito(''); vista = document.body.dataset.vista = 'gruppo'; history.pushState(null, '', '#group'); scrollTo(0, 0); gruppo.apri(file, rotolo) }
+$('vPrec').onclick = () => apriVoce(gruppo.vicina(voce, -1)); $('vSucc').onclick = () => apriVoce(gruppo.vicina(voce, 1));
 
 function mattonella(nome, formato, fai, menu) {
   const mini = el('span', { className: 'mini' }), b = el('button', { type: 'button' }, mini, el('span', { className: 'didascalia' }, el('b', { textContent: nome }), formato && el('span', { textContent: formato })));
@@ -244,14 +266,14 @@ function mattonella(nome, formato, fai, menu) {
   }
   return { m, mini };
 }
-async function miniatura(mini, design) {
-  const { canvas: c } = await disegna(design, 8), k = Math.min(1, 440 / Math.max(c.width, c.height)), p = el('canvas', { width: Math.max(1, c.width * k), height: Math.max(1, c.height * k) }), x = p.getContext('2d');
-  x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, p.width, p.height); mini.replaceChildren(p);
+async function miniatura(mini, design, dpmm = 8) {
+  const { canvas: c, avvisi } = await disegna(design, dpmm), k = Math.min(1, 440 / Math.max(c.width, c.height)), p = el('canvas', { width: Math.max(1, c.width * k), height: Math.max(1, c.height * k) }), x = p.getContext('2d');
+  x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, p.width, p.height); mini.replaceChildren(p); return avvisi;
 }
 let turnoGalleria = 0;
 async function galleria() {
   const mio = ++turnoGalleria, f = rotolo;
-  scelteFormato($('rotolo'), f);
+  scelteFormato($('rotolo'), f); cronologia.mostra();
   const nuovi = MODELLI.filter(m => !m.adatto || m.adatto(f)).map(m => { const x = { id: null, nome: '', formato: { ...f }, elementi: m.crea(f) }, r = mattonella(t(m.nome), '', () => entra(x)); miniatura(r.mini, x); return r.m });
   const pdf = mattonella(t('m_pdf'), '', () => $('filePdf').click()); pdf.mini.append(el('span', { className: 'foglia', textContent: 'PDF' })); nuovi.splice(1, 0, pdf.m);
   $('modelli').replaceChildren(...nuovi);
@@ -271,14 +293,33 @@ async function galleria() {
 }
 $('rotolo').onchange = () => { const f = FORMATI[$('rotolo').value]; if (f) { usaRotolo(f); galleria() } };
 $('lingua').value = lingua();
-$('lingua').onchange = () => { finisci(); cambia($('lingua').value); esito(''); vista === 'home' ? galleria() : tutto() };
+$('lingua').onchange = () => { finisci(); cambia($('lingua').value); esito(''); vista === 'home' ? galleria() : vista === 'gruppo' ? gruppo.mostra() : (navigaVoce(), tutto()) };
 
 scegli('importa', 'fileDesign', async f => entra({ ...pulisci(JSON.parse(await f.text())), id: null }, false));
-scegli(null, 'filePdf', async file => {
-  const r = await importa(file); if (!r) return;
-  const f = { ...rotolo }, y = inizio(f), W = f.w - 4, H = f.h - y - 2, w = Math.min(W, H * r.prop), tall = talloncino(f, r.dati);
-  entra({ id: null, nome: '', formato: f, elementi: [nuovo('img', { x: (f.w - w) / 2, y, w, h: w / r.prop, src: r.src }), ...tall] }, false);
-  if (f.taglio) esito(t(!tall.length ? 'tallNo' : r.dati.corriere ? 'tallOk' : 'tallCorr'));
+// Mette sul formato scelto l'etichetta ritagliata, con il talloncino compilato.
+function componi(r, formato) {
+  const f = formatoDi(formato), y = inizio(f), W = f.w - 4, H = f.h - y - 2, w = Math.min(W, H * r.prop), tall = talloncino(f, r.dati);
+  return { d: { id: null, nome: '', formato: f, elementi: [nuovo('img', { x: (f.w - w) / 2, y, w, h: w / r.prop, src: r.src }), ...tall] }, tall };
+}
+// Un file con una sola pagina si ritaglia e si apre nell'editor; tutto il resto diventa un gruppo.
+async function accogli(file) {
+  if (file.length > 1) return apriGruppo(file);
+  const doc = await apriFile(file[0]), { pagine } = doc; doc.chiudi(); if (vista !== 'home') return;
+  if (pagine > 1) return apriGruppo(file);
+  const r = await importa(file[0]); if (!r) return;
+  if (r.gruppo) return apriGruppo(file);
+  const { d: nuovoD, tall } = componi(r, rotolo); entra(nuovoD, false);
+  if (rotolo.taglio) esito(t(!tall.length ? 'tallNo' : r.dati.corriere ? 'tallOk' : 'tallCorr'));
+}
+scegli(null, 'filePdf', (_, tutti) => accogli(tutti));
+const conFile = ev => ev.dataTransfer?.types.includes('Files');
+addEventListener('dragover', ev => { if (conFile(ev)) { ev.preventDefault(); document.body.classList.toggle('trascina', ['home', 'gruppo'].includes(vista) && !document.querySelector('dialog[open]')) } });
+addEventListener('dragleave', ev => { if (!ev.relatedTarget) document.body.classList.remove('trascina') });
+addEventListener('drop', async ev => {
+  if (!conFile(ev)) return; ev.preventDefault(); document.body.classList.remove('trascina');
+  const file = [...ev.dataTransfer.files]; if (!file.length || document.querySelector('dialog[open]')) return;
+  if (vista === 'gruppo') return gruppo.aggiungi(file);
+  if (vista === 'home') { esito(''); try { await accogli(file) } catch (e) { esito(e.message, true) } }
 });
 for (const b of document.querySelectorAll('#aggiungi [data-t]')) { const tipo = b.dataset.t; b.onclick = () => tipo === 'testo' ? scriviNuovo() : aggiungi(nuovo(tipo, { y: inizio(d.formato) + 3, w: Math.min(nuovo(tipo).w, d.formato.w - 10) })) }
 scegli('apriImg', 'fileImg', async f => {
@@ -290,11 +331,16 @@ scegli('apriImg', 'fileImg', async f => {
 /* ---- Stampa ---- */
 $('annulla').onclick = () => vai(pos - 1); $('ripeti').onclick = () => vai(pos + 1);
 async function zplDi(design, copie) { const { canvas: c, x } = await disegna(design, s.dpmm); return etichetta({ rgba: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height, copie, inverti: design.formato.inverti }) }
+// Il destinatario, se c'è, dà il nome alla voce della cronologia.
+const nomeDi = x => x.nome || x.elementi.find(e => e.campo && ['c_dest', 'c_prod'].some(k => chiavi[k].includes(e.campo)))?.testo.split('\n')[0] || '';
+// Stampa un'etichetta e la registra nella cronologia. Con invia = false la registra soltanto (stampa dal browser).
+const manda = async (design, copie, lavoro = uuid(), invia = true) => api('POST', '/api/stampa', { lavoro, nome: nomeDi(design), copie, invia, dpmm: s.dpmm, w: design.formato.w, h: design.formato.h, zpl: await zplDi(design, copie) });
 azione('stampa', async () => {
   const n = +$('copie').value; if (!Number.isInteger(n) || n < 1 || n > 500) throw new Error(t('copieNo'));
   await ridisegna();
   if ($('avvisi').childElementCount && !confirm(t('confAvvisi'))) return;
-  await invia(await zplDi(d, n)); esito(n === 1 ? t('inviata') : t('inviate', n));
+  const v = voce, mandata = copiaDi(d), r = await manda(mandata, n); if (v && v === voce) gruppo.inviata(v, mandata);
+  esito((n === 1 ? t('inviata') : t('inviate', n)) + (r.cronologia ? '' : ' ' + t('cronoNo')), !r.cronologia);
 });
 azione('provaFormato', async () => { await invia(await zplDi({ formato: d.formato, elementi: prova(d.formato) }, 1)); esito(t('provaOk')) });
 azione('calibra', async () => { if (!confirm(t('confCalibra'))) return; await invia(CALIBRA); esito(t('calibraOk')) });
@@ -302,11 +348,16 @@ azione('configura', async () => {
   if (!confirm(t('confConfigura', d.formato.w, d.formato.h))) return;
   await invia(configura({ ...s, w: Math.round(d.formato.w * s.dpmm), h: Math.round(d.formato.h * s.dpmm) })); esito(t('configuraOk'));
 });
-$('browser').onclick = async () => {
-  await ridisegna(); const f = d.formato, i = $('perStampa');
-  $('pagina')?.remove(); document.head.append(el('style', { id: 'pagina', textContent: `@page { size: ${f.w}mm ${f.h}mm; margin: 0 } #perStampa { width: ${f.w}mm; height: ${f.h - .3}mm }` }));
-  i.src = ultimo.canvas.toDataURL('image/png'); await i.decode(); print();
-};
+async function stampaBrowser(design, f) {
+  const imm = []; for (const x of design) { const i = el('img', { alt: '', src: (await disegna(x, s.dpmm)).canvas.toDataURL('image/png') }); await i.decode(); imm.push(i) }
+  $('perStampa').replaceChildren(...imm);
+  $('pagina')?.remove(); document.head.append(el('style', { id: 'pagina', textContent: `@page { size: ${f.w}mm ${f.h}mm; margin: 0 } #perStampa { width: ${f.w}mm } #perStampa img { height: ${f.h - .3}mm }` }));
+  print();
+  const lavoro = uuid(); for (const x of design) if (!(await manda(x, 1, lavoro, false)).cronologia) throw new Error(t('cronoNo'));
+}
+azione('browser', () => stampaBrowser([copiaDi(d)], d.formato));
+const gruppo = creaGruppo({ $, el, s, mattonella, miniatura, componi, manda, stampaBrowser, scelteFormato, usaRotolo, apriVoce, salvaVoce: (x, nome) => { const id = uuid(); return api('PUT', '/api/design/' + id, { ...x, id, nome }) } });
+const cronologia = creaCronologia({ $, el, api, s, mattonella, esito });
 for (const x of document.querySelectorAll('[data-s]')) {
   x.value = s[x.dataset.s];
   x.onchange = () => { if (!x.validity.valid || x.dataset.s === 'dpmm' && x.value === '12' && !confirm(t('confDpi'))) { x.value = s[x.dataset.s]; return } if (x.dataset.s === 'dpmm') s.testina300 = x.value === '12'; s[x.dataset.s] = x.tagName === 'INPUT' || x.dataset.s === 'dpmm' ? +x.value : x.value; localStorage.setItem('zebra-stampa', JSON.stringify(s)); ridisegna() };
@@ -316,7 +367,7 @@ $('pTipo').onchange = tipo;
 let stampante = null, locale = false, daRiavviare = false;
 azione('pSalva', async () => { stampante = await api('PUT', '/api/stampante', $('pTipo').value === 'rete' ? { tipo: 'rete', host: $('pHost').value.trim(), porta: +$('pPorta').value } : { tipo: 'cups', coda: $('pCoda').value }); esito(t('collOk')) });
 
-addEventListener('beforeunload', e => { if ((vista === 'editor' || vista === 'altrove' && prima === 'editor') && modificato()) e.preventDefault() });
+addEventListener('beforeunload', e => { if (haLavoro()) e.preventDefault() });
 
 /* ---- Una sola scheda attiva ---- */
 // La scheda aperta per ultima prende il posto delle altre e riceve l'eventuale lavoro non salvato.
@@ -329,20 +380,21 @@ function prendi() {
 }
 function cedi(a) {
   finisci(); if ($('corriere').open) $('cAnnulla').click();
-  const lavoro = vista === 'editor' && modificato() ? { d, salvato } : null; prima = vista; vista = 'altrove';
-  document.body.dataset.vista = 'altrove'; $('altrove').hidden = false; $('altroveNota').textContent = t(lavoro ? 'altroveQui' : 'altroveNota'); document.title = '⏸ ' + t('titolo');
-  canale.postMessage({ t: 'cedo', a, io, lavoro }); if (!lavoro) close();
+  // Un gruppo resta in questa scheda: contiene file aperti e forse una stampa in corso.
+  const mio = haLavoro(), lavoro = mio && vista === 'editor' && !voce ? { d, salvato } : null; prima = vista; vista = 'altrove';
+  document.body.dataset.vista = 'altrove'; $('altrove').hidden = false; $('altroveNota').textContent = t(mio ? 'altroveQui' : 'altroveNota'); document.title = '⏸ ' + t('titolo');
+  canale.postMessage({ t: 'cedo', a, io, lavoro }); if (!mio) close();
 }
 if (canale) canale.onmessage = ({ data: m }) => {
   if (m.t === 'prendo' && vista !== 'altrove' && (m.da > da || m.da === da && m.io > io)) cedi(m.io);
   if (m.t === 'cedo' && m.a === io) attesa?.(m);
   if (m.t === 'preso' && m.a === io && vista === 'altrove') { salvato = JSON.stringify({ ...d, id: 0 }); $('altroveNota').textContent = t('altroveNota'); close() } // il browser chiude solo alcune schede
 };
-function ricevi(l) { apri(l.d, false); salvato = l.salvato; history.replaceState(null, '', '#' + (d.id ?? 'new')) }
+function ricevi(l) { voce = null; navigaVoce(); apri(l.d, false); salvato = l.salvato; history.replaceState(null, '', '#' + (d.id ?? 'new')) }
 $('riprendi').onclick = async () => {
-  const mio = prima === 'editor' && modificato(); if (mio) { io = uuid(); da = Date.now(); canale.postMessage({ t: 'prendo', io, da }) }
+  const mio = haLavoro(); if (mio) { io = uuid(); da = Date.now(); canale.postMessage({ t: 'prendo', io, da }) }
   const l = mio ? null : await prendi(); $('altrove').hidden = true; vista = document.body.dataset.vista = prima; traduci();
-  if (l) ricevi(l); else prima === 'editor' ? tutto() : galleria();
+  if (l) ricevi(l); else prima === 'editor' ? tutto() : prima === 'gruppo' ? gruppo.mostra() : galleria();
 };
 const inArrivo = prendi();
 addEventListener('resize', () => { finisci(); ridisegna() });
