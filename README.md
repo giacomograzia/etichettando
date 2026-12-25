@@ -46,6 +46,8 @@ On Linux, use the [project folder](#from-the-project-folder).
 
 The editor opens in your browser at <http://localhost:8421>. Designs and the printer connection survive updates: they are kept in `~/Library/Application Support/Etichettando` (Mac) or `%APPDATA%\Etichettando` (Windows).
 
+**Updates.** When a new version is out, the home screen shows a notice: click **Update** and the program downloads it from GitHub, checks it, replaces itself and reopens. Versions up to 1.4.0 do not have this feature: install the next one by hand, once. To look for updates, the program contacts GitHub at most once a day while in use; without internet everything else still works.
+
 ### From the project folder
 
 1. Install [Node.js](https://nodejs.org) 18 or later.

@@ -10,6 +10,7 @@ import { promisify } from 'node:util';
 import { gunzip, gzip } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { creaAggiornamenti } from './aggiorna.js';
 import { conCopie } from './public/zpl.js';
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
@@ -80,12 +81,14 @@ async function json(req) {
 }
 
 // L'app installata tiene i dati fuori dal programma, così un aggiornamento non li cancella.
-export function creaServer({ dati = process.env.ETICHETTANDO_DATI || path.join(QUI, 'dati') } = {}) {
+export function creaServer({ dati = process.env.ETICHETTANDO_DATI || path.join(QUI, 'dati'), porta, aggiornamenti } = {}) {
   const fConfig = path.join(dati, 'stampante.json'), dDesign = path.join(dati, 'design'), dStampe = path.join(dati, 'stampe');
   const leggi = async f => { try { return JSON.parse(await readFile(f, 'utf8')) } catch { return null } };
   const scrivi = async (f, v) => { await mkdir(path.dirname(f), { recursive: true }); const t = `${f}.${randomUUID()}.tmp`; await writeFile(t, JSON.stringify(v)); await rename(t, f) };
-  let coda = Promise.resolve(); // una stampa alla volta
+  let coda = Promise.resolve(), inChiusura = false; // una stampa alla volta
+  aggiornamenti ??= creaAggiornamenti({ porta, primaDiUscire: () => { inChiusura = true; return coda } });
   async function stampa(zpl) {
+    if (inChiusura) throw new Errore(503, 'aggiornamento');
     const c = await leggi(fConfig); if (!c) throw new Errore(409, 'nostampante');
     const invio = coda.then(() => c.tipo === 'rete' ? viaRete(c, zpl) : viaCups(c, zpl));
     coda = invio.catch(() => {});
@@ -115,6 +118,13 @@ export function creaServer({ dati = process.env.ETICHETTANDO_DATI || path.join(Q
   async function api(req, url) {
     const via = `${req.method} ${url.pathname}`;
     if (via === 'GET /api/stato') return { stampante: await leggi(fConfig), code: await codeCups(), locale: locale(req), aggiornato: await readFile(SORGENTE, 'utf8').then(s => s === AVVIATO, () => true) };
+    // Solo dal computer su cui gira il programma. Agli altri non si dice che c'è una versione nuova.
+    if (via === 'GET /api/aggiornamento') return locale(req) ? aggiornamenti.stato() : { nuova: null };
+    if (via === 'POST /api/aggiornamento') {
+      if (!locale(req)) throw new Errore(403, 'generico');
+      if (!await aggiornamenti.avvia()) throw new Errore(409, 'generico');
+      return { ok: true };
+    }
     if (via === 'PUT /api/stampante') {
       if (!locale(req)) throw new Errore(403, 'locale');
       const c = await verificaConfig(await json(req)); await scrivi(fConfig, c); return c;
@@ -195,7 +205,7 @@ export function cartellaUtente(sistema = process.platform, env = process.env, ca
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const installata = process.argv.includes('--installata'), porta = Number(process.env.PORT) || (installata ? 8421 : 8420), rete = (process.argv.includes('--lan') || process.argv.includes('--rete')), url = `http://localhost:${porta}`;
   if (installata) { process.title = 'Etichettando'; process.env.ETICHETTANDO_DATI ||= cartellaUtente() }
-  const s = creaServer();
+  const s = creaServer({ porta });
   s.on('error', e => {
     if (e.code !== 'EADDRINUSE') throw e;
     console.log(`Port ${porta} is already in use: the editor is probably open at ${url}\nLa porta ${porta} è già in uso: probabilmente l'editor è già aperto.`);

@@ -5,6 +5,7 @@ import { apriFile, importa } from './corriere.js';
 import { apriMenu } from './menu.js';
 import { creaGruppo, eCsv } from './gruppo.js';
 import { creaCronologia } from './cronologia.js';
+import { creaAggiornamento } from './aggiornamento.js';
 import { cambia, chiavi, lingua, t, traduci } from './lingua.js';
 
 const $ = id => document.getElementById(id);
@@ -293,7 +294,8 @@ async function galleria() {
 }
 $('rotolo').onchange = () => { const f = FORMATI[$('rotolo').value]; if (f) { usaRotolo(f); galleria() } };
 $('lingua').value = lingua();
-$('lingua').onchange = () => { finisci(); cambia($('lingua').value); esito(''); vista === 'home' ? galleria() : vista === 'gruppo' ? gruppo.mostra() : (navigaVoce(), tutto()) };
+const aggiornamento = creaAggiornamento(api);
+$('lingua').onchange = () => { finisci(); cambia($('lingua').value); aggiornamento.mostra(); esito(''); vista === 'home' ? galleria() : vista === 'gruppo' ? gruppo.mostra() : (navigaVoce(), tutto()) };
 
 scegli('importa', 'fileDesign', async f => entra({ ...pulisci(JSON.parse(await f.text())), id: null }, false));
 // Mette sul formato scelto l'etichetta ritagliata, centrata nello spazio sotto il talloncino, con il talloncino compilato.
@@ -409,4 +411,4 @@ try {
 } catch (e) { esito(e.message, true) }
 const richiesto = location.hash.slice(1), lavoro = await inArrivo;
 if (vista === 'altrove') { /* nel frattempo se n'è aperta un'altra */ } else if (lavoro) ricevi(lavoro); else try { if (!/^[a-f0-9-]{36}$/.test(richiesto)) throw 0; await apriSalvato(richiesto) } catch { history.replaceState(null, '', location.pathname); await mostraHome() }
-if (daRiavviare) esito(t('riavvia'), true);
+if (daRiavviare) esito(t('riavvia'), true); else aggiornamento.controlla();

@@ -5,6 +5,7 @@ SetCompressor /SOLID lzma
 !include LogicLib.nsh
 !include WinVer.nsh
 !include x64.nsh
+!include FileFunc.nsh
 !define CHIAVE "Software\Microsoft\Windows\CurrentVersion\Uninstall\Etichettando"
 Name "Etichettando"
 OutFile "${USCITA}"
@@ -25,14 +26,21 @@ LangString APERTO ${LANG_ITALIAN} "Etichettando è aperto. Chiudi la sua finestr
 LangString SISTEMA ${LANG_ENGLISH} "Etichettando needs 64-bit Windows 10 or later."
 LangString SISTEMA ${LANG_ITALIAN} "Etichettando richiede Windows 10 o successivo a 64 bit."
 
-; node.exe non è scrivibile finché il programma è in funzione.
+; node.exe non è scrivibile finché il programma è in funzione. Un aggiornamento silenzioso aspetta fino a 30 secondi che si chiuda.
 !macro CHIUSO
+  StrCpy $1 0
   ${DoWhile} ${FileExists} "$INSTDIR\node.exe"
     ClearErrors
     FileOpen $0 "$INSTDIR\node.exe" a
     ${IfNot} ${Errors}
       FileClose $0
       ${ExitDo}
+    ${EndIf}
+    ${If} ${Silent}
+    ${AndIf} $1 < 60
+      IntOp $1 $1 + 1
+      Sleep 500
+      ${Continue}
     ${EndIf}
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(APERTO)" /SD IDCANCEL IDRETRY +2
     Abort
@@ -66,6 +74,13 @@ Section
   WriteRegStr HKCU "${CHIAVE}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${CHIAVE}" "NoModify" 1
   WriteRegDWORD HKCU "${CHIAVE}" "NoRepair" 1
+  ; /AGGIORNA: lanciato da aggiorna.js. Riapre il programma senza un'altra scheda, perché l'editor è già aperto nel browser.
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/AGGIORNA" $R1
+  ${IfNot} ${Errors}
+    ExecShell "" "$INSTDIR\node.exe" '"$INSTDIR\programma\server.js" --installata' SW_SHOWMINIMIZED
+  ${EndIf}
 SectionEnd
 
 ; I design e il collegamento della stampante, in %APPDATA%\Etichettando, restano.

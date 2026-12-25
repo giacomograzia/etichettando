@@ -11,7 +11,7 @@ mkdir -p "$tmp/f/programma" dist
 radice=$(basename "$zip" .zip)
 unzip -qoj "$zip" "$radice/node.exe" "$radice/LICENSE" -d "$tmp/node" </dev/null
 mv "$tmp/node/node.exe" "$tmp/f/"; mv "$tmp/node/LICENSE" "$tmp/f/LICENSE-Node.js.txt"
-cp -R server.js package.json LICENSE public "$tmp/f/programma/"
+cp -R server.js aggiorna.js package.json LICENSE public "$tmp/f/programma/"
 cp strumenti/windows/icona.ico "$tmp/f/"
 find "$tmp/f" -name .DS_Store -delete
 exe="$PWD/dist/Etichettando-$versione-windows.exe"

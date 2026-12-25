@@ -44,6 +44,8 @@ Su Linux usa la [cartella del progetto](#dalla-cartella-del-progetto).
 
 L'editor si apre nel browser, su <http://localhost:8421>. Design e collegamento della stampante restano quando aggiorni il programma: stanno in `~/Library/Application Support/Etichettando` (Mac) o `%APPDATA%\Etichettando` (Windows).
 
+**Aggiornamenti.** Quando esce una nuova versione compare un avviso nella schermata iniziale: premi **Aggiorna** e il programma la scarica da GitHub, la controlla, si sostituisce e si riapre. Le versioni fino alla 1.4.0 non hanno questa funzione: la successiva va installata a mano, una volta sola. Per cercare gli aggiornamenti il programma contatta GitHub al massimo una volta al giorno mentre lo usi; senza internet tutto il resto funziona lo stesso.
+
 ### Dalla cartella del progetto
 
 1. Installa [Node.js](https://nodejs.org) 18 o successivo.
