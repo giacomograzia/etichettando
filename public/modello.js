@@ -1,5 +1,6 @@
 // Formati, modelli e struttura dei design. Tutte le misure sono in millimetri.
 import { t } from './lingua.js';
+import { scomponi } from './ordini.js';
 
 export const FORMATI = [
   { nome: 'f_tall', w: 102, h: 173, taglio: 18, inverti: true },
@@ -55,6 +56,34 @@ export function talloncino(f, { nome = '', citta = '', ordine = '', tracking = '
   const passo = Math.min(5, (f.taglio - 1 - y0) / Math.max(1, voci.length));
   voci.forEach(([v, campo, altro], i) => testo(v, campo, y0 + i * passo, largo, passo, altro));
   if (barre) el.push(nuovo('barre', { x: f.w - 4 - wBarre, y: y0, w: wBarre, h: f.taglio - y0 - 1.5, testo: tracking, campo: 'Tracking' }));
+  return el;
+}
+
+// Talloncino con il contenuto dell'ordine: il cliente in piccolo, poi una tabella senza righe (quantità, nome, variante) su uno o due blocchi.
+// Ogni prodotto sta su una riga e in ogni blocco le colonne partono tutte dallo stesso punto.
+const lungo = s => s ? [...s].reduce((n, c) => n + (/[\s\-/.,:;'|·ijltfrI]/.test(c) ? .39 : /[mwMW@%—]/.test(c) ? .95 : /\p{Lu}/u.test(c) ? .75 : /[\p{Script=Latin}\d×+]/u.test(c) ? .615 : 1.05), .15) : 0; // larghezza stimata per eccesso del grassetto, in corpi
+export function talloncinoOrdine(f, prodotti, cliente = '') {
+  if (!f.taglio) return [];
+  const W = f.w - 8, alto = cliente ? 2.9 : 0, y0 = 1.2 + alto, H = f.taglio - y0 - .8, maxRighe = Math.max(1, Math.floor(H / 2.4)), posti = maxRighe * 2, STACCO = .7;
+  const voci = scomponi(prodotti), righe = voci.map(v => [`${v.quantita} ×${v.pacco ? ' ' + v.pacco : ''}`, v.nome, v.variante]);
+  if (righe.length > posti) righe.splice(posti - 1, Infinity, [t('altriPezzi', voci.slice(posti - 1).reduce((n, v) => n + v.quantita, 0))]);
+  const prova = n => {
+    const alte = Math.ceil(righe.length / n), h = Math.min(6, H / alte);
+    const blocchi = Array.from({ length: n }, (_, i) => righe.slice(i * alte, (i + 1) * alte)).filter(b => b.length).map(b => {
+      const larghe = [0, 1, 2].map(k => Math.max(0, ...b.filter(r => r.length > 1).map(r => lungo(r[k])))), sola = Math.max(0, ...b.filter(r => r.length === 1).map(r => lungo(r[0])));
+      const x = [0, larghe[0] + STACCO * .8, larghe[0] + STACCO * .8 + (larghe[1] && larghe[1] + STACCO)];
+      return { righe: b, larghe, x, w: Math.max(sola, x[2] + larghe[2]) };
+    });
+    return { alte, h, blocchi, corpo: Math.min(4.8, h / 1.22, (W - (blocchi.length - 1) * 4) / blocchi.reduce((s, b) => s + b.w, 0)) };
+  };
+  const el = [];
+  if (cliente) el.push(nuovo('testo', { x: 4, y: 1.2, w: W, h: alto, corpo: Math.min(2.2, W / lungo(cliente)), testo: cliente, campo: t('c_dest') }));
+  if (!righe.length) return el;
+  const c = [1, 2].map(prova).filter(p => p.alte <= maxRighe).sort((a, b) => b.corpo - a.corpo)[0]; let x0 = 4;
+  for (const b of c.blocchi) {
+    b.righe.forEach((r, i) => r.forEach((testo, k) => { if (testo) el.push(nuovo('testo', { x: x0 + b.x[k] * c.corpo, y: y0 + i * c.h, w: (r.length > 1 ? b.larghe[k] : b.w) * c.corpo, h: c.h, corpo: c.corpo, grassetto: true, testo })) }));
+    x0 += b.w * c.corpo + 4;
+  }
   return el;
 }
 

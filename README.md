@@ -77,6 +77,10 @@ Click **From a carrier PDF** and select several files, or drag them onto the hom
 
 A batch holds up to 300 labels and stays open until you leave it.
 
+### Order contents from Shopify
+
+Export your orders from Shopify as CSV and click **Shopify orders (CSV)** in the batch, or drop the file together with the labels. Each label is matched to its order by order number, recipient and place, and the items are printed on the stub. An extra middle name or surname is fine when only one customer fits. If several orders are possible, or another customer has the same surname, the label is flagged and you choose the order.
+
 ## Print history
 
 Every label you print appears at the bottom of the home screen, with its size on disk. Open an entry to see its labels and reprint one or all of them. Only the printed image is kept, compressed, never the original file. Nothing is deleted automatically: remove single entries, or click **Clear**.

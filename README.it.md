@@ -75,6 +75,10 @@ Premi **Da PDF del corriere** e seleziona più file, oppure trascinali sulla sch
 
 Un gruppo contiene al massimo 300 etichette e resta aperto finché non esci.
 
+### Contenuto degli ordini da Shopify
+
+Esporta gli ordini da Shopify in CSV e premi **Ordini Shopify (CSV)** nel gruppo, oppure trascina il file insieme alle etichette. Ogni etichetta viene abbinata al suo ordine con numero, destinatario e luogo, e i prodotti sono stampati sul talloncino. Un secondo nome o cognome in più non è un problema, se corrisponde un solo cliente. Se gli ordini possibili sono più di uno, o un altro cliente ha lo stesso cognome, l'etichetta viene segnalata e scegli tu l'ordine.
+
 ## Cronologia delle stampe
 
 Ogni etichetta stampata compare in fondo alla schermata iniziale, con lo spazio che occupa su disco. Apri una voce per vedere le sue etichette e ristamparne una o tutte. Si conserva solo l'immagine stampata, compressa, mai il file originale. Niente viene eliminato in automatico: togli le singole voci, oppure premi **Svuota**.

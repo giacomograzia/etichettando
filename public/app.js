@@ -1,9 +1,9 @@
-import { FORMATI, MODELLI, inizio, nomeFormato, nuovo, prova, pulisci, talloncino, uuid } from './modello.js';
+import { FORMATI, MODELLI, inizio, nomeFormato, nuovo, prova, pulisci, talloncino, talloncinoOrdine, uuid } from './modello.js';
 import { disegna } from './disegna.js';
 import { CALIBRA, configura, etichetta } from './zpl.js';
 import { apriFile, importa } from './corriere.js';
 import { apriMenu } from './menu.js';
-import { creaGruppo } from './gruppo.js';
+import { creaGruppo, eCsv } from './gruppo.js';
 import { creaCronologia } from './cronologia.js';
 import { cambia, chiavi, lingua, t, traduci } from './lingua.js';
 
@@ -298,12 +298,12 @@ $('lingua').onchange = () => { finisci(); cambia($('lingua').value); esito(''); 
 scegli('importa', 'fileDesign', async f => entra({ ...pulisci(JSON.parse(await f.text())), id: null }, false));
 // Mette sul formato scelto l'etichetta ritagliata, centrata nello spazio sotto il talloncino, con il talloncino compilato.
 function componi(r, formato) {
-  const f = formatoDi(formato), y = inizio(f), W = f.w - 4, H = f.h - y - 2, w = Math.min(W, H * r.prop), h = w / r.prop, tall = talloncino(f, r.dati);
+  const f = formatoDi(formato), y = inizio(f), W = f.w - 4, H = f.h - y - 2, w = Math.min(W, H * r.prop), h = w / r.prop, tall = r.prodotti ? talloncinoOrdine(f, r.prodotti, r.cliente) : talloncino(f, r.dati);
   return { d: { id: null, nome: '', formato: f, elementi: [nuovo('img', { x: (f.w - w) / 2, y: y + (H - h) / 2, w, h, src: r.src }), ...tall] }, tall };
 }
 // Un file con una sola pagina si ritaglia e si apre nell'editor; tutto il resto diventa un gruppo.
 async function accogli(file) {
-  if (file.length > 1) return apriGruppo(file);
+  if (file.length > 1 || eCsv(file[0])) return apriGruppo(file);
   const doc = await apriFile(file[0]), { pagine } = doc; doc.chiudi(); if (vista !== 'home') return;
   if (pagine > 1) return apriGruppo(file);
   const r = await importa(file[0]); if (!r) return;

@@ -41,10 +41,11 @@
       <label class="inriga" data-i="formato"><select id="gFormato"></select></label>
       <label class="inriga" data-i="gColonne"><input type="number" id="gColonne" min="1" max="5" value="1"></label>
       <label class="inriga" data-i="gRighe"><input type="number" id="gRighe" min="1" max="5" value="1"></label>
-      <button id="gAggiungi" data-i="gAggiungi"></button>
+      <button id="gAggiungi" data-i="gAggiungi"></button><button id="gOrdini" data-i="gOrdini"></button>
     </div>
     <p class="nota" data-i="gNota"></p>
     <div id="gBoxDati"><label class="spunta" data-i="cDati"><input type="checkbox" id="gDati" checked></label></div>
+    <div id="gBoxOrdini" hidden><span id="gInfoOrdini"></span> <button id="gSenzaOrdini" class="link" data-i="gSenzaOrdini"></button><p id="gNotaOrdini" class="errore"></p></div>
     <div class="gruppo">
       <button id="gTutte" data-i="gTutte"></button><button id="gNessuna" data-i="gNessuna"></button><span id="gConta" class="nota"></span>
       <label class="inriga copie" data-i="gCopie"><input type="number" id="gCopie" min="1" max="500" value="1"></label>
@@ -116,8 +117,9 @@
 </main>
 
 <input type="file" id="fileDesign" accept="application/json,.json" hidden>
-<input type="file" id="filePdf" accept="application/pdf,image/*" multiple hidden>
-<input type="file" id="fileGruppo" accept="application/pdf,image/*" multiple hidden>
+<input type="file" id="filePdf" accept="application/pdf,image/*,.csv" multiple hidden>
+<input type="file" id="fileGruppo" accept="application/pdf,image/*,.csv" multiple hidden>
+<input type="file" id="fileOrdini" accept=".csv,text/csv" hidden>
 <input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp" hidden>
 
 <dialog id="corriere">
@@ -136,6 +138,13 @@
   <div class="mattonelle" id="dVoci"></div>
   <p id="dStato" role="status"></p>
   <div class="pulsanti fine"><button id="dChiudi" data-i="chiudi"></button><button id="dFerma" data-i="gFerma" hidden></button><button id="dTutte" class="primo"></button></div>
+</dialog>
+<dialog id="ordini">
+  <h2 id="oTitolo"></h2>
+  <p class="nota" id="oMotivo"></p>
+  <label data-i="oCerca"><input type="search" id="oCerca"></label>
+  <div id="oElenco"></div>
+  <div class="pulsanti fine"><button id="oNessuno" data-i="oNessuno"></button><button id="oChiudi" data-i="cAnnulla"></button></div>
 </dialog>
 <div id="altrove" hidden><h2 data-i="altrove"></h2><p id="altroveNota"></p><button id="riprendi" class="primo" data-i="riprendi"></button></div>
 <div id="perStampa"></div>

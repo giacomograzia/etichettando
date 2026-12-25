@@ -137,6 +137,7 @@ export function ritaglia(src, pezzi, crop) {
 }
 // Lettura immediata, senza OCR né codici a barre: basta per dare un nome all'etichetta.
 export const datiVeloci = testi => testi.length > 3 ? estrai(righe(testi.map(versoLettura))) : {};
+export const testoDi = testi => righe(testi.map(versoLettura)).map(r => r.testo);
 export async function leggiDati(c, testi) {
   const barre = await codici(c), valori = barre.map(b => b.testo); let loghi = [];
   try {
@@ -152,7 +153,7 @@ export async function leggiDati(c, testi) {
     loghi = righe(await leggi(dritta, '11', 0));
     for (const r of ritagliLoghi(dritta)) loghi.push(...righe(await leggi(r.tela, '11', 0)).map(l => ({ ...l, h: l.h / r.k * .75 })));
   } catch (e) { console.warn('OCR', e); if (e.message === 'timeout') { ocr = Promise.reject(e); ocr.catch(() => {}) } } // si prosegue senza loghi
-  return estrai(righe(testi.map(versoLettura)), valori, loghi);
+  return { ...estrai(righe(testi.map(versoLettura)), valori, loghi), righe: testoDi(testi) };
 }
 export async function telaDa(src) { const i = new Image(); i.src = src; await i.decode(); const [c, x] = tela(i.width, i.height); x.drawImage(i, 0, 0); return c }
 

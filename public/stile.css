@@ -58,3 +58,6 @@ dialog { border: 0; border-radius: 10px; padding: 20px; max-width: 640px } dialo
 [hidden] { display: none !important } #perStampa { display: none }
 @media (max-width: 1050px) { #editor { grid-template-columns: 1fr 1fr } .centro { grid-column: 1 / -1; order: -1 } }
 @media print { body { background: #fff } body > :not(#perStampa) { display: none !important } #perStampa { display: block } #perStampa img { display: block; width: 100%; break-after: page } #perStampa img:last-child { break-after: auto } }
+.mattonella .ordine { display: block; width: 100%; height: 30px; margin-top: 4px; padding: 0 8px; font-size: 12.5px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--rosso); border-color: var(--rosso) } .mattonella .ordine.ok { color: var(--verde); border-color: var(--verde) } .mattonella:has(.ordine) .altro { bottom: 45px }
+#gInfoOrdini { font-size: 13.5px } #gNotaOrdini { margin: 4px 0 8px } #gNotaOrdini:empty { display: none }
+#ordini { width: min(560px, 94vw) } #oElenco { max-height: 45vh; overflow: auto; margin: 12px 0 } #oElenco button { display: block; width: 100%; margin-bottom: 6px; text-align: left } #oElenco small { display: block; color: var(--tenue) }
